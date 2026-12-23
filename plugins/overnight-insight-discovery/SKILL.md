@@ -16,7 +16,7 @@ description: |
   exploratory-data-analysis), single-track LLM exploration (use deep-research), or work that
   needs user input mid-stream.
 author: wan-huiyan + Claude Code
-version: 1.9.0
+version: 1.9.1
 date: 2026-08-06
 
 # Changelog
