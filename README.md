@@ -1,5 +1,17 @@
 # Overnight Workflows
 
+> **Moved.** The `observational-analysis-rigor` plugin now lives in
+> [wan-huiyan/observational-analysis-rigor](https://github.com/wan-huiyan/observational-analysis-rigor).
+> This copy keeps working but gets no further updates. To switch, run these in Claude Code, one at a time:
+>
+> ```
+> /plugin marketplace add wan-huiyan/observational-analysis-rigor
+> /plugin install observational-analysis-rigor@wan-huiyan-observational-analysis-rigor
+> /plugin uninstall observational-analysis-rigor@wan-huiyan-overnight-workflows
+> ```
+>
+> The overnight workflow plugins below stay here.
+
 Sister [Claude Code](https://claude.com/claude-code) plugins for running **autonomous overnight work sessions** that land a polished deliverable, an insight brief, or a stack of reviewed PRs on your desk by morning, with multi-agent review panels baked in to catch factual errors before they reach the client.
 
 [![license](https://img.shields.io/github/license/wan-huiyan/overnight-workflows)](LICENSE)
@@ -55,7 +67,7 @@ Neither plugin trusts the author (or the track) to self-review. A panel of 4–8
 
 **But verify every reviewer actually saw what it reviewed.** Many review/search subagents (`feature-dev:code-reviewer`, `voltagent-*`, `Explore`) ship **without a `Bash` tool**, so a reviewer told to `gh pr diff`/checkout a PR returns a **BLOCKED** report — or silently reviews the current checkout (often `main`, which predates the work) instead. In an unattended overnight run, **a BLOCKED reviewer reads as a CLEAN one**, and the bug it never looked at ships by morning. Pre-generate per-base diffs to files + materialize PR branches as worktrees + hand each reviewer explicit paths, and in the morning synthesis treat **BLOCKED as not-clean** (re-dispatch before counting the vote). See [`overnight-review-panel-blocked-reviewer-reads-as-clean`](plugins/overnight-review-panel-blocked-reviewer-reads-as-clean/).
 
-> **Standing convention — review every non-trivial PR with the panel before merge.** Distinct from the *deliverable* panel above (Phase B audits a doc/deck): before squash-merging any **non-trivial code PR**, run the [`roundtable:agent-review-panel`](https://github.com/wan-huiyan/agent-review-panel) skill with **all panel agents set to `model: opus`** (the skill's enforced default) instead of (or in addition to) a single code-reviewer agent — multiple independent opus reviewers catch what one reviewer misses, gating client-facing / substantive changes. Fold/triage findings, fix, re-run if needed, THEN squash-merge. **Trivial / docs-only PRs may skip the full panel** (same non-trivial threshold). This `roundtable:`-invoked panel is the same `agent-review-panel` dependency named in §1 + [Dependencies](#dependencies). (Origin: the admissions propensity project, 2026-06-02.)
+> **Standing convention — review every non-trivial PR with the panel before merge.** Distinct from the *deliverable* panel above (Phase B audits a doc/deck): before squash-merging any **non-trivial code PR**, run the [`roundtable:agent-review-panel`](https://github.com/wan-huiyan/agent-review-panel) skill with **all panel agents set to `model: opus`** (the skill's enforced default) instead of (or in addition to) a single code-reviewer agent — multiple independent opus reviewers catch what one reviewer misses, gating client-facing / substantive changes. Fold/triage findings, fix, re-run if needed, THEN squash-merge. **Trivial / docs-only PRs may skip the full panel** (same non-trivial threshold). This `roundtable:`-invoked panel is the same `agent-review-panel` dependency named in §1 + [Dependencies](#dependencies). (Origin: a propensity-modelling project, 2026-06-02.)
 
 ### 2. Locked-file escape hatch
 
@@ -92,10 +104,10 @@ When refreshing stale content, never add an archive banner + update headlines in
 Or clone directly:
 
 ```bash
-git clone https://github.com/wan-huiyan/overnight-workflows.git
-cp -R overnight-workflows/plugins/overnight-insight-discovery ~/.claude/skills/
-cp -R overnight-workflows/plugins/overnight-review-client-delivery ~/.claude/skills/
-cp -R overnight-workflows/plugins/overnight-multi-issue-implementation ~/.claude/skills/
+git clone --depth 1 https://github.com/wan-huiyan/overnight-workflows.git /tmp/overnight-workflows
+mkdir -p ~/.claude/skills && cp -R /tmp/overnight-workflows/plugins/overnight-insight-discovery ~/.claude/skills/overnight-insight-discovery
+mkdir -p ~/.claude/skills && cp -R /tmp/overnight-workflows/plugins/overnight-review-client-delivery ~/.claude/skills/overnight-review-client-delivery
+mkdir -p ~/.claude/skills && cp -R /tmp/overnight-workflows/plugins/overnight-multi-issue-implementation ~/.claude/skills/overnight-multi-issue-implementation
 ```
 
 ## Dependencies
@@ -160,7 +172,7 @@ For a **per-instance ML explainability** fix-shape — SHAP waterfall charts in 
 
 ## Origin
 
-All three plugins encode patterns from real overnight runs. `overnight-review-client-delivery` was validated on a causal-impact project; `overnight-insight-discovery` was extracted from a university-admissions propensity project; `overnight-multi-issue-implementation` was extracted from a 12-task chatbox-hardening + knowledge-gap session on the same admissions propensity project (2026-05-08, issues #437–#442 → 2 stacked PRs merged by morning + 5 follow-ups filed). The patterns are generalized for any project that needs autonomous overnight work with quality gates.
+All three plugins encode patterns from real overnight runs. `overnight-review-client-delivery` was validated on a causal-impact project; `overnight-insight-discovery` was extracted from a propensity-modelling project; `overnight-multi-issue-implementation` was extracted from a 12-task chatbox-hardening + knowledge-gap session on the same propensity-modelling project (2026-05-08, issues #437–#442 → 2 stacked PRs merged by morning + 5 follow-ups filed). The patterns are generalized for any project that needs autonomous overnight work with quality gates.
 
 ## Version history
 

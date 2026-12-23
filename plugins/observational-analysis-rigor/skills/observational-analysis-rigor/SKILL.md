@@ -21,6 +21,16 @@ version: 1.1.0
 
 # Observational analysis rigor — the validity gate
 
+> **Moved.** The `observational-analysis-rigor` plugin now lives in
+> [wan-huiyan/observational-analysis-rigor](https://github.com/wan-huiyan/observational-analysis-rigor).
+> This copy keeps working but gets no further updates. To switch, run these in Claude Code, one at a time:
+>
+> ```
+> /plugin marketplace add wan-huiyan/observational-analysis-rigor
+> /plugin install observational-analysis-rigor@wan-huiyan-observational-analysis-rigor
+> /plugin uninstall observational-analysis-rigor@wan-huiyan-overnight-workflows
+> ```
+
 An observational finding fails in two directions. One is boring ("this 'surprise' is just the
 model's top feature restated"). This gate catches the other: **a finding that is genuinely
 surprising but wrong** — a pooled rate that is really a mix, a "lift" that is funnel position,
