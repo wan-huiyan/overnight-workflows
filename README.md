@@ -115,7 +115,7 @@ mkdir -p ~/.claude/skills && cp -R /tmp/overnight-workflows/plugins/overnight-mu
 Both plugins integrate tightly with:
 
 - **[agent-review-panel](https://github.com/wan-huiyan/agent-review-panel)** — REQUIRED. 16-phase review protocol with Supreme Judge + HTML dashboard.
-- **[plan-review-integrator](https://github.com/wan-huiyan/plan-review-integrator)** — Applies review findings to plans/briefs with rollback on coherence break.
+- **[plan-review-integrator](https://github.com/wan-huiyan/agent-review-panel/tree/main/skills/plan-review-integrator)** (comes with agent-review-panel) — Applies review findings to plans/briefs with rollback on coherence break.
 - `planning-with-files` — File-first discipline that makes successor handoff possible.
 - `claudeception` — Post-run knowledge capture into updated skill versions.
 
