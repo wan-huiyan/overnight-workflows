@@ -13,8 +13,8 @@ Verified:
 
 | Recruitment year | Distinct profiles | Overlap with other year |
 |---|---:|---:|
-| 2024 | 32,090 | 0 |
-| 2025 | 36,389 | 0 |
+| Year 1 | N1 | 0 |
+| Year 2 | N2 | 0 |
 
 Zero intersection. Treating `profile` as a cross-year identity key → 0%
 re-applicant rate by construction. This is exactly the pathology that killed

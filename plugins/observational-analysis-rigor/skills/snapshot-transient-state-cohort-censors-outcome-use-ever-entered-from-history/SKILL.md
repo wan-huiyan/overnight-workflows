@@ -58,22 +58,17 @@ structurally incapable of showing the advance you're measuring.
 - Spot-check: a handful of records with `status != 'X'` *today* but a history row entering X, and confirm
   they have a real outcome.
 
-## Example
-A mid-funnel "awaiting documents" step — transient status `IP` ("in process"). Building it from the live
-snapshot `snap_status = 'IP'` would make the outcome (`decided`) **~all-zero** — a still-`IP` record is
-precisely one not yet decided. Rebuilt as **ever-entered-IP** from the status-history table
-(`application_status_history` where `new_value = 'IP'`), joined to the immutable decision outcome, the
-decided rate lands in a plausible high range (well above zero), on an N in the **thousands** — a large,
-real outcome-bearing panel. The snapshot build would have silently produced a useless censored cohort.
-
 ## Notes
-- This is the **cohort-definition** cousin of snapshot-feature PIT leakage: that trap is "a snapshot
-  *feature* leaks the future"; this trap is "a snapshot *cohort filter on a transient state* erases the
-  future." Both come from using a point-in-time snapshot to answer an as-of-then question.
+- This is the **cohort-definition** cousin of snapshot-feature point-in-time leakage: that trap is "a
+  snapshot *feature* leaks the future"; this trap is "a snapshot *cohort filter on a transient state*
+  erases the future." Both come from using today's snapshot to answer an as-of-then question.
 - Terminal-state filters are fine (`status = 'paid'` is not censored — paid is an endpoint). The trap is
   specific to **transient** states records pass through.
-- Generalizes well beyond admissions: sales pipelines (`stage = 'negotiation'`), support
+- The same shape appears in sales pipelines (`stage = 'negotiation'`), support
   (`status = 'in_progress'`), subscriptions (`state = 'trialing'`), order fulfilment (`in_transit`).
-- See also: `pit-downstream-cohort-match-reconstructed-status-to-immutable-stamp` (joining
-  reconstructed-status to snapshot signals), `null-bucket-hides-progressors-in-snapshot-training`,
-  `null-status-with-engagement-conflates-never-vs-form-stall`.
+- Sister traps, each with its own reference file:
+  [one outcome class churns out of the snapshot](../snapshot-churns-out-one-outcome-class-biases-the-rate/SKILL.md),
+  [the residue of a fast-draining state](../near-absorbing-state-rate-deflated-by-snapshot-residue/SKILL.md),
+  [first appearance in a daily panel](../pit-panel-first-appearance-left-truncation-incident-anchor/SKILL.md).
+  Also [NULL bucket hides progressors](../null-bucket-hides-progressors-in-snapshot-training/SKILL.md).
+  A NULL or blank status may mean "stalled part-way", not "never started": check before bucketing.

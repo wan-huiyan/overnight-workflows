@@ -4,9 +4,9 @@
 claimed numbers verified **before** the review panel sees it. Panel time is expensive;
 wasting it on claims that don't reconcile against fresh BQ is malpractice.
 
-This closes the S91 failure mode where Finding 1's n-count shipped as 351 in the
-brief but a verification query returned 62 (5.7× overstatement), not caught until
-post-hoc review. Also addresses the v1.3 4.4× → 3.17× effect-size shrinkage — that
+This closes the S91 failure mode where Finding 1's n-count shipped as 300 in the
+brief but a verification query returned 60 (5× overstatement; illustrative figures), not caught until
+post-hoc review. Also addresses the v1.3 6× → 3× effect-size shrinkage — that
 shrinkage happened because significance testing ran *after* the panel.
 
 Evidence basis:
@@ -25,13 +25,13 @@ Every finding artifact (`state/findings/NNN.md`) MUST carry structured fields:
 ```yaml
 finding_id: F007
 claim:
-  headline: "International × UG × In-Process 3.17× tenure drop"
+  headline: "Segment A × tier 1 × Pending 3× tenure drop"
   effect_metric: "relative_risk"
-  effect_value: 3.17
-  effect_ci_low: 2.10
-  effect_ci_high: 4.79
-  n_count: 378
-  n_denominator: 12947
+  effect_value: 3.0
+  effect_ci_low: 2.0
+  effect_ci_high: 4.5
+  n_count: 300
+  n_denominator: 10000
 supporting_sql:
   path: state/queries/F007.sql
   sha256: <sha256-of-SQL-file>
@@ -56,7 +56,7 @@ For each finding in `state/findings/`:
      shouldn't drift — anything > 5% is a SQL bug, a stale cache, or a
      different filter. Reject with `STAT_MISMATCH(n_count)`.
    - `effect_value`: **tolerance 0.15** (15%). Allows for tiny re-runs of
-     bootstraps that re-sample differently, rejects the 4.4× → 3.17× class.
+     bootstraps that re-sample differently, rejects the 6× → 3× class.
    - `ci_low`, `ci_high`: reject if sign changes (CI crossed zero in re-run
      but not in claim, or vice versa). Label `CI_SIGN_FLIP`.
 3. **Write `state/verify/gate_report.jsonl`** — one line per finding with

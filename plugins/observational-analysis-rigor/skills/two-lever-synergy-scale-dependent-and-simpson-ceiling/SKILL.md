@@ -43,12 +43,12 @@ pull in opposite directions, so you can talk yourself into *or* out of a real ef
    *no-interaction* logit's predicted BOTH rate will match the observed BOTH rate almost exactly when it's truly multiplicative.
 2. **Stratify before you pool — guard against the Simpson ceiling.** Before concluding "the interaction dissolves under
    control for confounder C," fit the interaction WITHIN each level of C. A stratum whose base rate is near a ceiling
-   *cannot* stack additively (you can't add +12pp to a 45% rate the way you can to a 7% one), so it tends to show a
+   *cannot* stack additively (you can't add the same points to a 50% rate as easily as to a 5% one), so it tends to show a
    **negative** additive interaction that cancels a real positive one from a low-base stratum in the pool. A pooled
    interaction that flips to null under a control, where the control's strata straddle a ceiling, is a Simpson artifact —
    not evidence the synergy is confounded away.
 3. **Separate the SEGMENT from the SYNERGY.** The robust, decision-relevant fact is almost always the **segment**: the
-   BOTH cell's yield (e.g. "~40% vs ~9% baseline, powered out-of-sample"). Report that as the finding. Report the
+   BOTH cell's yield (e.g. "30% against a 10% baseline, holds out of sample"; made-up numbers). Report that as the finding. Report the
    **synergy** (super-additivity) separately and honestly — it is usually borderline and scale-dependent, and you
    rarely need it to act (the targeting list is the value, not the synergy).
 
@@ -56,17 +56,6 @@ pull in opposite directions, so you can talk yourself into *or* out of a real ef
 - Re-fit the no-interaction logit and confirm its predicted BOTH rate ≈ observed BOTH rate (→ multiplicative, odds-interaction ≈ 0).
 - Confirm the additive DiD's sign/significance WITHIN the low-base stratum, not just pooled.
 - Check whether any stratum's base rate is ≳45% before trusting a pooled "dissolves under control".
-
-## Example (illustrative)
-2×2 = campaign-attendance × recent-browsing within an accepted cohort, each entity counted once. Cells (illustrative
-round numbers): neither ~9%, recent-only ~19%, attended-only ~21%, BOTH ~40%. Additive DiD ≈ +8pp (p≈0.05) → looks
-super-additive. BUT `logit(y ~ A*B)` interaction ≈ 0 (p ≈ 0.85–0.9), and a no-interaction logit predicts the BOTH cell
-at ~37% vs ~37% observed → **multiplicative, not super-additive**. The pooled DiD "dissolved" to ~+3pp (p≈0.3) under a
-segment control — but that was a **Simpson ceiling artifact**: the high-base segment (base ~25%, BOTH ~50%, near the
-ceiling) carried a ≈ −12pp additive interaction that cancelled the low-base segment's real ≈ +8pp (p≈0.05, base ~7%).
-Honest report: a confirmed high-yield **segment** (~40% vs ~9%, holds on holdout, within both segments, under an
-alternate recency definition); levers stack ~multiplicatively; a modest borderline additive bump survives only in the
-ceiling-free low-base segment.
 
 ## Notes
 - This was surfaced by an adversarial verifier re-deriving from raw — exactly the kind of scale/Simpson error a single

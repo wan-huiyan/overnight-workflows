@@ -17,7 +17,7 @@ Phase A dispatches.
 ## Path A — inline feature materialisation (standard)
 
 Four features are required by the trained v6.1 model but not present in
-`ml_features.v10_term_enrollment_training_features`:
+`<your_training_features_table>`:
 
 1. `days_in_accepted_not_deposited`
 2. `attended_campaign_last_180d`

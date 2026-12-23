@@ -53,7 +53,7 @@ mkdir -p .cursor/rules
 |-------|-------------|---------|
 | **1. Provenance Check** | Scans for `.provenance.md` companion files, header comments, git blame | Flags files with no documented source |
 | **2. Source Verification** | Fetches sample from real API, compares values within tolerance | Weather: ±0.5°C temp, ±1.0mm precip |
-| **3. Remediation** | Creates provenance docs for verified files, backs up fabricated ones | Replaces fake CSV with real data |
+| **3. Remediation** | Writes provenance notes, and reports a mismatch for you to decide. It never replaces or overwrites a data file |
 
 ## Fabrication Heuristics
 
