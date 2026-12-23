@@ -19,6 +19,8 @@ disable-model-invocation: true
 
 # A snapshot that churns out one outcome class biases any rate computed over it
 
+**Read this when** a win, accept or conversion rate is read from a current-state table that may drop one outcome faster than the other.
+
 ## Problem
 You compute a rate — accept rate, conversion rate, win rate, approval rate — as
 `favorable_outcomes / all_decided`, reading both from a **current-state snapshot** (an upserted
@@ -27,8 +29,8 @@ outcome class**, the rate is biased and the per-segment ranking is distorted —
 individual number "looks right."
 
 The mechanism: unfavorable outcomes often **churn out of the snapshot faster** than favorable ones.
-A rejected application gets withdrawn/closed/re-coded (`WD`/`WA`/`Closed`/`Cancelled`) and the
-original "Denied" status is overwritten or the row drops; the accepted ones persist. So the snapshot
+A rejected request gets withdrawn, closed or re-coded and the original "Rejected"
+status is overwritten or the row drops; the accepted ones persist. So the snapshot
 **over-retains the numerator class relative to the denominator class** → the rate is **inflated**, and
 because the pruning rate differs by segment, the **ranking is unevenly biased** (not a constant offset).
 
@@ -37,7 +39,7 @@ because the pruning rate differs by segment, the **ranking is unevenly biased** 
   the deliverable** (e.g. "which programs/reps/cohorts are most selective/effective").
 - The denominator is "everyone who reached a decision/outcome," read from a **snapshot / upserted /
   latest-state** table rather than an append-only event log.
-- A rate looks **suspiciously high or clean** (e.g. 95% accept) or a segment looks *less* selective/
+- A rate looks **suspiciously high or clean** (e.g. a 90% win rate) or a segment looks *less* selective/
   effective than domain experts expect.
 - The table has churn states (`Withdrawn`, `Cancelled`, `Closed`, `Deleted`, `Deferred`) that can
   **overwrite** the original outcome.
@@ -64,30 +66,17 @@ because the pruning rate differs by segment, the **ranking is unevenly biased** 
 - Independent re-derivation: an adversarial agent re-computing the rate from the raw event log
   reproduces the corrected number, not the snapshot one.
 
-## Example (illustrative — from a verified engagement)
-Per-segment **accept rate** for a competitiveness ranking, first cut from a current-state snapshot
-(`analytics.application_snapshot`, an upserted latest-row-per-entity table):
-- Retention probe over one year of decisions: the snapshot retains **~95% of accepted** applications but
-  only **~78% of rejected** ones (denials churn out under `WD`/`WA` re-codes). Pooled accept rate **~87%
-  (snapshot) vs ~84% (true)** — and the per-segment ranking was unevenly biased.
-- Fix: count `ever_accept` / `ever_reject` / `ever_waitlist` from the append-only status-history table
-  (`application_status_events`, keyed on `application_id`), the full decision universe; use the snapshot
-  only to attach the segment attribute (program / level). The most selective segment came out at a
-  verified **~11% accept** (a highly selective program) — the corrected (more selective) number,
-  confirming the bias understated the headline.
-
 ## Notes
-- Distinct from **PIT feature leakage** ([[snapshot-feature-pit-leak-rate-measure-history-change-after-target]],
-  [[null-bucket-hides-progressors-in-snapshot-training]]): those are about a *feature/label* on a
-  *training* row being back-stamped from current state. This is present-tense **selection bias in a
-  rate's denominator** on an *analytics* read — no target date involved.
-- Related: [[pit-history-reconstruction-needs-canonical-code-source-of-truth]] (the history log needs a
-  canonical code set), [[probe-prior-status-before-bucketing-a-pit-code]] (churn codes like WD/WA can
-  overwrite a prior decision — handle a fallback when the history has no decision event but the snapshot
-  shows a withdrawal-after-decision).
+- Distinct from **PIT feature leakage** ([measure the leak rate](../snapshot-feature-pit-leak-rate-measure-history-change-after-target/SKILL.md),
+  [null-bucket hides progressors](../null-bucket-hides-progressors-in-snapshot-training/SKILL.md)):
+  those are about a *feature/label* on a *training* row being back-stamped from current state. This is
+  present-tense **selection bias in a rate's denominator** on an *analytics* read, with no target date.
+- Related: the history log needs a [canonical code set](../pit-history-reconstruction-needs-canonical-code-source-of-truth/SKILL.md);
+  churn codes can overwrite a prior decision, so handle the case where the history has no decision event
+  but the snapshot shows a withdrawal after one.
 - The same trap hits any churning snapshot: CRM win-rate (lost deals deleted), support resolution-rate
   (spam tickets purged), loan approval-rate (declined apps archived). Always probe retention-by-outcome
   before ranking segments by a rate read from current state.
-- **See also** [[near-absorbing-state-rate-deflated-by-snapshot-residue]] — the sibling observation-time
-  trap: same "don't trust a rate off current state," but the bias is *when* you observe a fast-draining
-  pool (the residue's conversion rate), not *which outcome class* the snapshot retains.
+- **See also** [near-absorbing state residue](../near-absorbing-state-rate-deflated-by-snapshot-residue/SKILL.md):
+  the sibling observation-time trap. There the bias is *when* you observe a fast-draining pool, not
+  *which outcome class* the snapshot keeps.

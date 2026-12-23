@@ -24,10 +24,10 @@ mechanical artefact, not a causal signal.
 
 | Finding | Cohort | Expected yield | Observed | Verdict |
 |---|---|---:|---:|---|
-| v4 F05 (In-Process 0% yield) | IMC=1 at target_date 2025-03-16 | ~10% (baseline) | 0% | Falsified — endpoint-defined |
-| S97 Probe 5 (IMC as training feature) | IMC=1 rows, label-valid | >0 ever decided | 0/629 | Mechanism confirmed |
+| v4 F05 (In-Process 0% yield) | IMC=1 at one target date | ~10% (baseline) | 0% | Falsified — endpoint-defined |
+| S97 Probe 5 (IMC as training feature) | IMC=1 rows, label-valid | >0 ever decided | 0 of all rows | Mechanism confirmed |
 
-Of 629 students flagged `in_process_missing_credentials = 1` at 2025-03-16,
+Of all records flagged `in_process_missing_credentials = 1` at that date,
 **zero** have `decision_date IS NOT NULL` in the current snapshot.
 100% are still pre-decision. This is the mechanism manifesting in a
 **training feature**, not just a post-hoc cohort filter.

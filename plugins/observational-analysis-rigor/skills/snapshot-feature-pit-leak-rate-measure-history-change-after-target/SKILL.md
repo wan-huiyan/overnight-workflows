@@ -57,9 +57,8 @@ is exactly equivalent to "∃ a change after target_date" and is cheap.
    read but model-EXCLUDED carry no model leakage → trivially GO.
 2. **Map BQ/df column → source-system API field name** and confirm it is field-historied: enumerate the
    distinct `Field` values of each EAV history table (`SELECT Field, COUNT(*) GROUP BY Field`). Match by
-   source-system API name (`residency_status`), not the warehouse column name. (Per
-   `cdc-field-history-coverage-audit`, one history row tracks ONE field — don't assume a table covers
-   every column.)
+   source-system API name (`billing_country`), not the warehouse column name. (One history
+   row tracks ONE field: don't assume a table covers every column.)
 3. **Pre-screen (cheap GO):** `COUNTIF(change_ts > window_start)` for the field. **Zero ⇒ no training row
    can leak ⇒ GO**, one query.
 4. **Measure the rate** against the MATERIALIZED training table (it has `target_date` + the entity key, or
@@ -101,7 +100,7 @@ is exactly equivalent to "∃ a change after target_date" and is cheap.
    this is the exact intuition the audit exists to overturn.
 3. **Row-level modstamp is a LOOSE upper bound for non-historied fields.** `last_modified_date >
    target_date` bounds the leak (the row was touched after target_date) but is usually uninformative
-   (rows are modified for many reasons — often 60-85%). Use it to confirm "can't rule leakage out," not to
+   (rows are modified for many reasons, so often most rows have been touched). Use it to confirm "can't rule leakage out," not to
    tighten.
 4. **Leak RATE ≠ model-performance impact.** The rate measures correctness (how many rows carry a future
    value), not AUC delta (depends on feature importance + how different the leaked value is). Quantifying
@@ -122,22 +121,12 @@ to >1 entity, your single-key join introduces measurement noise — quantify the
   within <0.5 pp validates the join; a gap usually means a key-casing or grain bug.
 - Sanity-check the denominator equals the materialized training row count for rows that resolve to a key.
 
-## Example (worked instance)
-
-Auditing every remaining snapshot field of a live model before a cutover: a `residency_status` field
-justified upstream as a "static" attribute was measured to carry a value recorded after target_date on
-**~3%** of entity-rows (the earlier "static" call was wrong). The largest leaks were fields nobody had
-flagged: a workflow status flag (`ready_to_review`→`missing_credentials`) at **~15%**, and
-mailing-address→distance at **~9%**. A feature parked in GO purely on an *asserted* design-doc caveat (a
-"days in stage" counter derived from snapshot status + a deposit date) flipped to FIX once measured
-(status leak **~25%** + deposit **~6%**). Non-historied fields (an application-source code, a
-transfer-credits count) → INVESTIGATE, not GO. Deliverable: a per-field GO/FIX/INVESTIGATE scorecard.
-
 ## Notes
 
-- Pairs with `cdc-field-history-coverage-audit-before-scoping-temporal-fix` (verify the table covers your
-  field), `field-pit-mode-triage-when-no-history-table` (the INVESTIGATE branch),
-  `ml-feature-pit-derive-from-anchor-else-ablation-upper-bound` (how to bound impact once you decide to FIX),
-  and `null-bucket-hides-progressors-in-snapshot-training`.
+- Once you decide to FIX, see
+  [derive from an immutable anchor, else treat the ablation as an upper bound](../ml-feature-pit-derive-from-anchor-else-ablation-upper-bound/SKILL.md)
+  to size the impact. For a field with no history table (the INVESTIGATE branch), the same file applies.
+- Related: [a NULL bucket can hide everyone who progressed](../null-bucket-hides-progressors-in-snapshot-training/SKILL.md)
+  and [status codes for point-in-time reconstruction](../pit-history-reconstruction-needs-canonical-code-source-of-truth/SKILL.md).
 - Read-only audit. If the training table feeds an auto-promote/retrain trigger, do NOT rebuild it as a
   side effect of probing — reads are safe, rebuilds can arm a retrain.

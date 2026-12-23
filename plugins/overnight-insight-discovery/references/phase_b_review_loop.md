@@ -26,11 +26,11 @@ Anti-patterns caught in v1.0.1 that the panel would have caught in-flight:
    framing in good faith; only a cross-doc cross-persona read surfaces the
    clash. `data-analyst` + `client-trust-evaluator` catching both lines of
    the same section is how this gets caught.
-2. **Overstated effect sizes** (e.g. "4.4×" shipping as headline when a
-   proper cross-cohort significance test yields "3.17× with wide CI") —
+2. **Overstated effect sizes** (e.g. "6×" shipping as headline when a
+   proper cross-cohort significance test yields "3× with wide CI") —
    `data-scientist` catches the missing test; `qa-expert` catches the
    missing reproducibility artefact.
-3. **Un-cited numbers** — the brief cites `n=3,668 In-Process` but that
+3. **Un-cited numbers** — the brief cites `n=4,000 Pending` (illustrative) but that
    total never appeared in `canonical_numbers.md`. `data-analyst` catches
    this on traceability pass.
 4. **Scratch-table TTL** — brief depends on `ml_scratch.overnight_*` view
@@ -58,7 +58,7 @@ Round 1 panel verdict ≠ ship signal. If panel returns "Needs revisions":
 The review-and-iterate loop is where the workflow earns its keep. Track C's
 self-review alone caught some issues in v1.0.1; Track B's self-review caught
 others. Neither caught the cross-doc contradiction. A panel would have. An
-iterated panel would have also caught the overstated 4.4×. **v2 and beyond
+iterated panel would have also caught the overstated 6×. **v2 and beyond
 must not skip this loop.**
 
 ## SQL re-execution gate (pre-panel, v1.4.0)
@@ -71,8 +71,8 @@ Phase A completion and Round 1 of the review loop. Also applies
 Benjamini-Hochberg multiple-hypothesis correction over the full surviving
 finding set.
 
-Motivation: S91's Finding 1 shipped with n=351 in the brief but a
-verification query returned n=62 — the panel never caught it because the
+Motivation: S91's Finding 1 shipped with n=300 in the brief but a
+verification query returned n=60 (illustrative figures) — the panel never caught it because the
 panel doesn't re-run SQL, it reads claims as data. Gate fixes this
 systemically rather than relying on the panel to catch every number.
 
@@ -98,8 +98,8 @@ Beyond the novelty gate, this persona now carries an **explicit
 contradiction-hunting** mandate: compare claims *across* surviving findings
 and *across* tracks before voting. Examples of contradictions worth flagging:
 
-- Finding A claims Intl × UG has 3.17× tenure drop; Finding C claims Intl
-  cohort is homogeneous across UG / PG. Both cannot be true without
+- Finding A claims segment A × tier 1 has 3× tenure drop; Finding C claims segment A
+  cohort is homogeneous across tier 1 / tier 2. Both cannot be true without
   reconciliation.
 - Track B says feature X is the top driver; Track C's mechanical scan shows
   feature X ranked 8th by surprise. Panel must ask which one holds.
@@ -186,13 +186,13 @@ intermediate versions — pass only the final paths in the consolidator prompt.
 
 ## Stats-verification sub-phase (v1.3.0 — added S92 P0-2)
 
-Added after the S91 retroactive panel caught the **overstated 4.4× headline**
-that a post-hoc cross-band bootstrap test revised to 3.17× with wide CI. The
+Added after the S91 retroactive panel caught the **overstated 6× headline**
+that a post-hoc cross-band bootstrap test revised to 3× with wide CI. The
 `data-scientist` persona had flagged the missing cross-band significance
 test in Round 1 of the retroactive panel, but the test itself wasn't run
 until the orchestrator did it manually. Had the test run in-flight, Round 2
 would have received the corrected number and the client-facing brief would
-never have shipped with 4.4×.
+never have shipped with 6×.
 
 **Validity checklist (v1.8.0).** Before a claim is accepted, the `data-scientist` +
 `scientific-critical-thinker` personas run it against the **validity gate**
@@ -211,8 +211,8 @@ under-specified. A request is a JSON object in `review/round_N/stats_requests.js
 
 ```json
 {
-  "claim_id": "F1_intl_ug_cliff_sharpness",
-  "question": "Is the Intl 4.4× ratio significantly different from the 2.2× domestic average?",
+  "claim_id": "F1_segment_cliff_sharpness",
+  "question": "Is the segment A 6× ratio significantly different from the 2× average for the others?",
   "snippet_path": "review/round_N/stats/F1_cross_band_test.py",
   "bq_queries": ["SELECT ... FROM ml_scratch.overnight_stitched_score_v1 WHERE ..."],
   "expected_output_shape": "{ratios: {band: point, ci_low, ci_high}, diff_ci: [low, high], p_greater: float}",
@@ -282,10 +282,10 @@ asserts.
 Concrete failure mode from the v2 run: F2 verification snippet used
 `df["lo91"] = df["login_91_180d"].fillna(0).astype(int)` on a raw count
 column (values 0, 1, 2, …). The subsequent filter `df["lo91"] == 1`
-selected ONLY applicants with exactly one login in the 91-180d window,
-not all applicants with any login activity. Cell (1,1) contained n=358
-instead of the brief's n=1,437. The interaction CI came back
-[−5.21, +2.15]pp straddling zero — would have wrongly downgraded F2 to
+selected ONLY records with exactly one login in the 91-180d window,
+not all records with any login activity. Cell (1,1) contained n=50
+instead of the brief's n=200 (illustrative figures). The interaction CI came back
+[−5, +2]pp straddling zero — would have wrongly downgraded F2 to
 SINGLE-SOURCE if not caught.
 
 Fix: the snippet's author (data-scientist persona) must binarise count

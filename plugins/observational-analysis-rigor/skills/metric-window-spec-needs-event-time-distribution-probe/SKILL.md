@@ -30,6 +30,8 @@ date: 2026-05-27
 
 # Metric Window Spec Needs Event-Time Distribution Probe
 
+**Read this when** a rate is computed over a window (7, 14, 30, 90 days) and nobody measured how long the events take.
+
 ## Problem
 
 When designing a monitored conversion rate or any windowed metric of
@@ -49,23 +51,9 @@ and the gap between "what the metric thinks it's measuring" and "what
 it's actually measuring" is invisible until someone measures the
 underlying lag.
 
-For example, consider three conversion-rate signals defined with default
-14-day windows:
-
-- **Lead → submit rate (14d)** — actual lead→submit lag: not
-  measured. Defensibility: unknown.
-- **Submit → decision rate (14d)** — suppose the actual submit→decision
-  lag is long and right-skewed (say a median around a month, with a p90
-  out past several months). The 14-day window then captures only a
-  minority of decisions. A drop in this rate could mean (a) the decision
-  rate fell or (b) decisions are slower this cycle and the 14-day tail is
-  now thinner — and the metric can't distinguish these.
-- **Decision → deposit rate (14d)** — suppose the actual decision→deposit
-  lag is short (say a median around two weeks). The 14-day window then
-  captures roughly half of deposits — defensible as a near-term
-  sensitivity window.
-
-Same nominal "14d" parameter; wildly different fitness-for-purpose.
+For example, three rates can share a default 14-day window while their real lags differ
+widely: for one the window sees most events, for another only a small minority. Same
+nominal parameter; wildly different fitness for purpose.
 
 ## Context / Trigger Conditions
 
@@ -148,9 +136,8 @@ sheet's "Data Coverage" column:
 
 - ❌ "14d lookback, time-shifted" (insufficient — doesn't say
   what 14d captures).
-- ✅ "14d window time-shifted ~5 weeks. Captures ~30% of decisions
-  (measured median submit→decision = ~35d, p70 = ~65d). Window
-  extension to 28-42d under consideration for a future version."
+- ✅ "14d window. Captures ~X% of events (measured median lag = Yd, p70 = Zd). A
+  longer window is under consideration for a future version."
 
 The honest version makes the gap visible and explicit, enabling
 both the consumer of the metric (PM, analyst) and the future
@@ -202,53 +189,6 @@ After applying this skill, verify:
    deprecate) for any metric where the gap was found.
 4. The window choice is cited against the measured deciles, not
    against a round number.
-
-## Example
-
-**Setting:** Anomaly-forecast catalog with three conversion rates,
-all spec'd as 14-day lookbacks. Fact-check panel asks: why 14d?
-
-**Probe (one query per metric).** All numbers below are illustrative
-of the shape you tend to see — read your own deciles off the query:
-
-```sql
--- Submit → decision
-SELECT APPROX_QUANTILES(
-  DATE_DIFF(DATE(decision_at), DATE(submitted_at), DAY), 10
-) FROM application_events
-WHERE decision_at IS NOT NULL AND submitted_at IS NOT NULL
-  AND DATE(decision_at) >= DATE(submitted_at)
-```
-Deciles (illustrative): `[0, 2, 5, 12, 22, 35, 50, 65, 120, 200, 2300]`
-Read-off: p50 = ~35d, p70 = ~65d, p90 = ~200d. **14d captures ~p30.**
-
-```sql
--- Decision → deposit
-SELECT APPROX_QUANTILES(
-  DATE_DIFF(DATE(deposit_at), DATE(decision_at), DAY), 10
-) FROM application_events
-WHERE deposit_at IS NOT NULL AND decision_at IS NOT NULL
-  AND DATE(deposit_at) >= DATE(decision_at)
-```
-Deciles (illustrative): `[0, 0, 2, 5, 8, 13, 19, 29, 55, 100, 1800]`
-Read-off: p50 = ~13d, p70 = ~29d. **14d captures ~p52.**
-
-**Conclusion:**
-- 14d for submit→decision is **too narrow** (captures ~p30) — extend
-  to 28-42d or accept-with-doc.
-- 14d for decision→deposit is **defensible** (captures ~p52) — keep
-  as-is, document the capture rate.
-
-**Documentation patches:**
-- Submit→decision signal: "14d window time-shifted ~5 weeks. Caveat:
-  14d captures only ~30% of decisions (measured median
-  submit→decision = ~35d, p70 = ~65d). Window extension to 28-42d
-  under consideration for a future version."
-- Decision→deposit signal: "14d lookback. Captures ~50% of
-  decision→deposit conversions (measured median = ~13d, p70 = ~29d) —
-  defensible as a near-term sensitivity window."
-
-Same nominal 14d; two completely different documented justifications.
 
 ## Notes
 

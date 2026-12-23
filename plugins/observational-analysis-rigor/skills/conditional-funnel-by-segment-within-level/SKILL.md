@@ -20,91 +20,67 @@ version: 1.0.0
 date: 2026-06-25
 ---
 
-# Conditional-funnel-by-segment, within level
+# Conditional funnel by segment, within level
+
+**Read this when** someone asks to break a multi-stage funnel down by a segment, or is about to headline "segment X converts more".
 
 ## Problem
-"Break the conversion funnel down by <segment>" almost always gets answered with a **marginal** number —
-`P(final outcome | segment value)` — which (a) hides WHERE in the funnel the segment acts and (b) is usually
-**composition** (the segment is correlated with a dominant axis like account level or product line). Both lead
-to confident wrong headlines: "last-minute applicants enrol more", "scholarship students enrol less", "this
-channel is our best" — when the real story is a level mix, or a single-transition effect, or a construction
-artifact.
 
-## Context / Trigger conditions
-- A multi-stage funnel + a request to cut it by a segment dimension.
-- You're about to report `P(enrol|segment)` / `P(convert|segment)` pooled across the population.
-- The segment is plausibly correlated with a dominant stratum (level, plan, product, vintage).
-- The segmenting attribute might be **set as a consequence of** a funnel stage (awarded, derived, or = the act).
+"Break the funnel down by <segment>" usually gets a single number, `P(final outcome | segment)`.
+It hides **where** in the funnel the segment acts, and it is often **composition**: the segment
+travels with a dominant axis such as account level or product line. Examples of funnels:
+signup, activate, trial, paid; or cart, checkout, payment, repeat purchase.
 
-## Solution — three rules
+Watch for three mistakes: a pooled segment rate that is really a level mix; missing that the whole
+effect sits at one transition while the others are flat; and an attribute recorded only after a
+later stage, which reads about 100% at every earlier gate by construction.
 
-**1. Report CONDITIONAL transitions, not the cumulative marginal.** Decompose the funnel into per-step
-conditional rates, each given the prior stage:
-`submit|applied · accept|submitted · deposit|accepted · enrol|deposited` (+ keep the marginal `enrol|applied`
-as a *separate, clearly-labelled* headline). The conditional decomposition is what reveals **where the segment
-bites**: a segment can leave submit/accept flat and swing one transition hard. (Empirically, commitment/intent
-segments concentrate almost entirely at the *last* discretionary step — deposit/purchase — because that's where
-commitment is revealed; submit/accept are near-flat.)
+## Rule 1: report conditional transitions
 
-**2. Read WITHIN the dominant stratum — the pooled/marginal is composition.** Always cut by level/product/plan
-*and* the segment. The pooled marginal mixes strata with very different base rates and timing, so a pooled
-"segment X converts more" is usually the stratum mix, not the segment. Show pooled only to *expose* the trap;
-the within-stratum cells are the finding. (This is the funnel-decomposition sibling of
-`within-stratum-residual-event-floor-anchor-split` and `cohort-milestone-lift-is-funnel-position-not-effect`.)
+Give each step's rate conditional on the step before (`activate | signup`, `trial | activate`,
+`paid | trial`), and keep the overall `paid | signup` as a separately labelled headline. A segment
+can leave early steps flat and swing one step hard; segments tied to intent often act at the last
+step where money or effort is committed.
 
-**3. Flag attributes CONDITIONED on a downstream stage — they read ~100% at upstream gates by construction.**
-Before trusting a segment's upstream conditional rates, ask: *is this attribute recorded/awarded/derived only
-after reaching some stage S?* If yes, every gate at or before S is ~100% **by construction**, not behaviour:
-- **merit / discount tier** is awarded *at acceptance* → `submit|applied` and `accept|submitted` = 100% for
-  every award tier (they were all accepted to get the award). Only `deposit|accepted` and `enrol|deposited` are
-  interpretable.
-- **application source = a syndicated-apply platform** → `submit|applied` = 100% because that platform's
-  submission *is* the application.
-- **"aid-application-complete" / "received document X"** flags are partly downstream too — interpret the gates
-  *after* the flag can first be true.
-Read ONLY the cells downstream of where the attribute is determined; the upstream 100%s are a tautology, not a
-high-performing segment.
+## Rule 2: read within the dominant level
 
-**Floors & framing:** the binding constraint is usually the *events* (numerator) in the deepest cell, not the
-population — floor on `≥15` outcome events per arm and suppress+log thin cells. These cuts are **📊 descriptive /
-selection-prone, NOT levers** (you can't assign a customer a geography or a scholarship tier to move them) —
-frame as targeting/prioritisation, and gate any causal/lift claim behind a holdout.
+Always cut by level (plan, product, tier) **and** segment. The pooled figure mixes groups with very
+different base rates and timing. Show the pooled number only to expose the trap; the within-level
+cells are the finding. See [event floor and anchor split](../within-stratum-residual-event-floor-anchor-split/SKILL.md)
+and [late-funnel milestone lift](../cohort-milestone-lift-is-funnel-position-not-effect/SKILL.md).
+
+## Rule 3: flag attributes set by a later stage
+
+Ask: is this attribute recorded, awarded or derived only after reaching stage S? If so every gate at
+or before S is about 100% by construction, not by behaviour.
+
+- A discount tier awarded at approval: all earlier steps read 100% for every tier.
+- A sign-up source whose flow **is** the submission: the submit step reads 100%.
+- A "documents complete" flag: read only the gates after the flag can first be true.
+
+Read only the cells downstream of the point where the attribute is determined.
+
+**Floors and framing:** the limit is usually the outcome events in the deepest cell, not the number
+of records. Require at least 15 events per arm, and suppress and log thin cells. These cuts are
+**descriptive and selection-prone, not levers** (you cannot assign someone a region or a tier to
+move them). Present them as targeting, and put any causal claim behind a holdout.
 
 ## Verification
-- The within-stratum cells should *disagree* with the pooled marginal if composition was present (if they agree,
-  composition wasn't the issue — say so).
-- One conditional transition should carry most of the segment's effect; name it.
-- Re-derive one cell with a standalone GROUP BY query (bypass any pandas/pipeline funnel logic) — the conditional
-  rates must match exactly. (A conditional-funnel bug is easy to introduce in the numerator/denominator pairing.)
-- For any 100% upstream cell, confirm it's a construction artifact (the attribute is downstream-conditioned),
-  not a real perfect-conversion claim.
 
-## Example (a multi-stage enrollment funnel)
-Cut the application funnel by application-creation timing and ~8 other segments, within level:
-- **Pooled** "last-minute applicants enrol more" (the pooled enrol rate fell several-fold as lead time grew) was
-  **composition** — the very-early (>1-year lead) bucket was dominated by a selectivity-loaded sub-population
-  (accept|submitted only ~20-25%).
-- **Within the dominant level**, the real signal appeared at one transition: `deposit|accepted` rose sharply
-  toward the deadline (roughly 40% for last-minute vs under 10% for early); submit/accept were flat. Same shape
-  for campaign attendance (deposit|accepted several-fold higher for attendees), engagement breadth, aid status.
-- **Structural artifacts flagged:** merit tiers all showed `submit|accept = 100%` (awarded post-acceptance); a
-  syndicated-apply source showed `submit = 100%` (it *is* the submission) — only their deposit cells were read.
-- **Revived nulls:** distance & award were "null for the final conversion" pooled, but the *conditional
-  within-level* funnel showed a clean near>far deposit gradient and a higher-award→lower-deposit
-  (competitive-admit selection) one.
+- If composition was present, within-level cells disagree with the pooled figure. If they agree, say
+  composition was not the issue.
+- Before calling a segment null, cut it by level: a flat pooled figure can hide a clear gradient
+  inside one level.
+- Name the one transition that carries most of the effect.
+- Re-derive one cell with a standalone GROUP BY, outside your pipeline: it must match exactly.
+  Numerator and denominator pairing is easy to get wrong.
+- For any 100% earlier cell, confirm it is a construction artefact.
 
 ## Notes
-- Keep the **denominator lens** explicit: cumulative cycle outcomes (`ever-X`) ≠ windowed rates (`X within N
-  days`) — don't place a cumulative `deposit|accepted` next to a windowed `deposit@60d` as if the same quantity.
-- This is the multi-transition extension of single-metric within-stratum de-confounding; reuse that skill's
-  event-floor discipline.
-- Aggregate-only on protected attributes; a low-conversion subgroup (e.g. a specific demographic segment) is a
-  fairness watch-item, reported as composition, not an individual cut.
 
-## References
-- Sibling skills: `cohort-milestone-lift-is-funnel-position-not-effect`,
-  `within-stratum-residual-event-floor-anchor-split`, `funnel-lever-vs-predictor-deleaked-forward-gap`,
-  `two-lever-synergy-scale-dependent-and-simpson-ceiling`.
-- Reference implementation: a reusable per-segment conditional-funnel runner (`analyze.py`) that computes each
-  conditional transition (`submit|applied`, `accept|submitted`, `deposit|accepted`, `enrol|deposited`) via a
-  standalone GROUP BY, cut both pooled and within-level.
+- Keep the denominator lens explicit: "ever paid" is not "paid within N days". Do not put them side
+  by side as if they were one quantity.
+- Keep protected attributes aggregate-only. A low-converting group is a fairness item to report as
+  composition, not a cut to act on individually.
+- Related: [de-leaked forward-gap test](../funnel-lever-vs-predictor-deleaked-forward-gap/SKILL.md),
+  [two-lever synergy](../two-lever-synergy-scale-dependent-and-simpson-ceiling/SKILL.md).

@@ -20,15 +20,17 @@ date: 2026-06-04
 
 # Blind the re-derivation pass when YOU already read the answer
 
+**Read this when** you have already read the published number and are about to ask another agent to check it.
+
 ## Problem
 
 A handoff says "independently triple-check these findings." To know *what* to check, you read the
-proof docs in full — so now you know every published number (~43%, ~51%, ~156,000 rows…). Then you
-dispatch verifier subagents. The natural prompt is *"verify the doc's claim that 43% of visitors
+proof docs in full — so now you know every published number (say, 30% and 10,000 rows, made-up numbers). Then you
+dispatch verifier subagents. The natural prompt is *"verify the doc's claim that 30% of visitors
 show has_lead=1 before their lead was created."*
 
 That prompt has already lost. You handed the agent the answer. A capable agent will write SQL that
-reproduces 43% and report "confirmed" — **replicate-and-confirm, not independent verification**.
+reproduces 30% and report "confirmed" — **replicate-and-confirm, not independent verification**.
 When it agrees, the agreement is worthless: it agreed with a number you injected. This is the
 shared-artifact-consensus trap one level deeper — not "all reviewers read the same doc," but "the
 orchestrator leaked the doc's number into every reviewer's prompt." You cannot un-know the answer,
@@ -50,9 +52,9 @@ but you *can* keep it out of the verifier's context.
 / source pointers, and the mechanism to read (pipeline code is fine — that's the source of truth, not
 a "claim") — but **NOT the published number**. Phrase every headline as an open question:
 
-- ✅ "Of visitors whose lead was created in-window, what % show has_lead=1 on a target_date strictly
-  before the lead's creation date? Report count and %."
-- ❌ "Verify the doc's claim that this is 43% (about 3,100 of 7,300)."
+- ✅ "Of accounts created in-window, what % show has_account=1 on a date strictly before the
+  account's creation date? Report count and %."
+- ❌ "Verify the doc's claim that this is 30%."
 
 Tell it: report raw numbers, not a verdict; triple-probe each headline via ≥2 independent SQL paths;
 if you cannot query, return UNVERIFIED — never infer a number. Convergence now *means something*:
@@ -80,45 +82,19 @@ The technique worked when:
 - If Pass A had been handed the number, you could not distinguish "the finding is real" from "the
   agent reproduced what I told it." Blinding is what buys that distinction.
 
-## Example (verified — a triple-check of three client-facing findings)
-
-Three client-facing findings to triple-check; the orchestrator had read all three proof docs in full,
-so it knew every headline number — the leak rate, the label-coverage share, the per-table column
-counts. Built a workflow: **Pass A agents got only the questions** ("what % …", "which codes does the
-label map, and what share of enrolled accounts fall outside it?", "sweep these 3 tables — is there any
-source/sub_type field?"). **Pass B adversaries got the published numbers and were told to break them.**
-
-- F1: blinded Pass A independently re-derived ~43% / ~156,000 rows / 0 transitions (matched the doc
-  without being told it); Pass B then refuted 5 artifact hypotheses via a *different* creation source
-  (the snapshot's created_at vs the change-data-capture history table) — leak confirmed on an
-  independent path.
-- F2: blinded Pass A re-derived ~51% via three code-agnostic SQL paths; Pass B, knowing the doc's
-  program-category label, attacked it and found **zero codes for that category exist** — a framing
-  correction the doc had wrong, which a confirm-the-number prompt would never have surfaced.
-- F3: blinded Pass A confirmed the per-table column counts; Pass B's break-it mandate did a
-  dataset-wide sweep and found an application-grain source field the first sweep missed.
-
-Had Pass A been handed "confirm ~43% / ~51% / the column counts", all three would have reported
-"confirmed" and the two framing corrections (F2 misnomer, F3 non-exhaustive sweep) would have been lost.
-
 ## Notes
 
 - **You can read the docs — just don't forward the numbers.** Reading the claims is how you know what
   to verify and how you write the adversary's mandate. The discipline is purely about what lands in
   the *verifier's* prompt.
 - **Pipeline/source code is fair game for Pass A**; finding docs / ADRs / prior probe files are not.
-  A `WHERE` clause in the actual builder is the mechanism (ground truth); a markdown "we found 43%"
+  A `WHERE` clause in the actual builder is the mechanism (ground truth); a markdown "we found 30%"
   is a claim (to be re-derived blind).
 - **Don't over-blind.** Pass A still needs table names, column hints, and the mechanism to read, or it
   flails. Blind the *answer*, not the *orientation*.
-- **Live-data churn:** a blinded re-derivation landing at, say, 87,020 vs the doc's 87,015 is a *pass*
+- **Live-data churn:** a blinded re-derivation landing a few rows above the doc's count is a *pass*
   (table grew), and the small drift is extra evidence the agent computed it fresh rather than parroting.
-- See also: `review-panel-pre-dispatch-claim-recheck` (orchestrator re-derives the load-bearing number
-  *itself* before dispatch — complementary: do that AND blind the panel); `factcheck-subagent-needs-
-  complete-sources` (the inverse leak — under-feeding sources causes false-NEGATIVE "unsupported"
-  verdicts); `finding-verification-live-bq-triple-probe` (the triple-probe + synthesis methodology this
-  blinding technique slots into); `verify-locked-decided-claim-scope` (split a "CONFIRMED" verdict so a
-  narrow confirmation doesn't broadcast as the broad claim); `verifier-rederive-from-raw-not-the-checked-artifact`
-  (the CODE-verifier sibling — a deterministic conformance judge / linter / golden-render check must
-  likewise re-derive expectations from the raw source, never read them from the intermediate artifact the
-  thing-under-test was built from; same family, different mechanism: a code check vs an agent prompt).
+- See also: re-deriving the deciding number yourself before dispatch (complementary: do that AND
+  blind the agents); [the parent skill](../finding-verification-live-bq-triple-probe/SKILL.md) (the triple-probe and synthesis method this
+  slots into); [verifier re-derives from raw](../verifier-rederive-from-raw-not-the-checked-artifact/SKILL.md)
+  (the code-checker sibling).

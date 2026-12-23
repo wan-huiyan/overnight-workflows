@@ -21,6 +21,8 @@ date: 2026-06-07
 
 # A verifier must re-derive from raw inputs, never trust the artifact it's checking
 
+**Read this when** you are writing a checker, judge or linter that decides whether an output honestly reflects its input.
+
 ## Problem
 You build a checker that proves a produced artifact (rendered HTML, report, serialized payload, dashboard)
 honestly reflects its source. The producer pipeline is `raw inputs → [derive/classify] → intermediate
@@ -59,8 +61,7 @@ the check is a **structural tautology** that passes on the very dishonesty it ex
 
 4. **Corollary — test the NOVEL detector, not a proxy.** An adversarial fixture must corrupt a value covered
    ONLY by the new check. If you corrupt a value that an OLDER/cheaper check also catches, deleting the new
-   detector entirely leaves the test green (zero real coverage). Prove discrimination by mutation — see
-   `test-fixture-nondiscriminating-verify-by-mutation`.
+   detector entirely leaves the test green (zero real coverage). Prove discrimination by mutation.
 
 ## Verification
 - Delete the body of the check you think is load-bearing → its dedicated adversarial test must go RED.
@@ -82,11 +83,10 @@ that the headline VERB — the primary framing signal — was never checked, onl
 badge can sit above a lying headline.
 
 ## Notes
-- This is the code-verifier sibling of `blind-rederive-pass-when-orchestrator-already-read-the-answer`
+- This is the code-verifier sibling of [blinded re-derivation](../blind-rederive-pass-when-orchestrator-already-read-the-answer/SKILL.md)
   (which is about blinding verification SUBAGENTS so they don't anchor on a number you already read). Same
   family — "don't trust an already-computed answer; re-derive independently" — different mechanism (a code
   check vs an agent prompt).
-- For boundaries enforced in executable code, prefer deterministic adjudication over an LLM verdict:
-  `redteam-llm-attacks-adjudicated-by-real-code`.
+- For boundaries enforced in executable code, prefer deterministic adjudication over an LLM verdict.
 - Keep the dissenting reviewer on an adversarial panel: here the lowest-scoring reviewer caught the
   load-bearing gap the higher scorers missed. Score spread is signal, not noise.

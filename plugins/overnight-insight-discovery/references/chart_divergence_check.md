@@ -1,7 +1,7 @@
 # Chart divergence check — visual prominence vs statistical significance
 
 Added in **v1.3.0 (S92 P1-3)** after the S91 Finding 1 chart shipped with a
-linear y-axis that compressed the 3.17× Intl cliff against the 0 floor. The
+linear y-axis that compressed the 3× segment A cliff against the 0 floor. The
 stats were solid; the eye saw "already-low line gets a bit lower." User's
 gut call caught it; no automated check did.
 
@@ -21,7 +21,7 @@ citing the chart is finalised. If divergence is flagged, the brief links
 Per chart:
 1. The chart's source data (the DataFrame or pivot table the chart was built from).
 2. The **claim line identifier** — which series carries the headline (e.g.,
-   `distance_band = 'International'` for Finding 1's cliff).
+   `distance_band = 'Segment A'` for Finding 1's cliff).
 3. The **claim's x-locus** — the x-value where the claim's effect is
    asserted (e.g., `tenure_bin = '31-90'`).
 4. The **claim's effect statistic** — typically a ratio + 95% CI, or a raw
@@ -53,7 +53,7 @@ visual_prominence < 0.15  AND  stats_significant == True
 
 The 0.15 threshold is calibrated to "eye can barely see the gap" —
 empirically the user's call on Finding 1's original chart, which scored
-~0.09 (Intl at 0.009 vs domestic mean ~0.035; y-range was 0.0 to ~0.10, so
+~0.09 (segment A at 0.009 vs domestic mean ~0.035; y-range was 0.0 to ~0.10, so
 0.026 / 0.10 = 0.26 on a per-bin basis, but with the marker offset from the
 adjacent-bin dominant value of 0.040 the effective gap at x=`31-90` against
 the eye-catching 0-30d end was smaller than 0.15).
@@ -75,8 +75,8 @@ embed alongside the original:
 | **Forest plot of ratios + CIs** | Claim is a ratio statistic; multiple cohorts | Shows effect size + uncertainty in one glance; removes the raw-value floor entirely. |
 
 For the Finding 1 case, **forest plot of bootstrap ratios per band** would
-have made the Intl 3.17× (CI [1.57, 5.75]) vs Distant 1.04× (CI [0.82,
-1.32]) visually obvious in one row.
+have made the segment A 3× (CI [1.5, 5.5]) vs band B 1.0× (CI [0.8,
+1.3]) visually obvious in one row.
 
 ## Emission contract
 
@@ -91,19 +91,19 @@ When a chart is flagged:
      "divergence": {
        "score": 0.09,
        "threshold": 0.15,
-       "claim_line": "International",
+       "claim_line": "Segment A",
        "x_locus": "31-90",
-       "stats": "3.17× ratio, 95% CI [1.57, 5.75]",
+       "stats": "3× ratio, 95% CI [1.5, 5.5]",
        "flagged": true,
-       "redesign": "002_intl_ug_tenure_cliff_redesign_forest.png"
+       "redesign": "002_tenure_cliff_redesign_forest.png"
      }
    }
    ```
 3. The brief's Finding section must cite **both** images and include one
    sentence narrating the divergence:
    > "The linear-scale view makes this look like a small drop near the floor;
-   > the bootstrap-ratio view shows the 3.17× effect is materially sharper
-   > than any domestic band's cliff."
+   > the bootstrap-ratio view shows the 3× effect is materially sharper
+   > than any other band's cliff."
 
 ## Panel integration
 

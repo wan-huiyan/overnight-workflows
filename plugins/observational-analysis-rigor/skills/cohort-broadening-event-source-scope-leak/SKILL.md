@@ -37,12 +37,14 @@ disable-model-invocation: true
 
 # Cohort-broadening event-source scope leak
 
+**Read this when** a rank or funnel chart shows an impossible order (low scores beating high ones) after a cohort filter was widened.
+
 ## Problem
 
 A multi-CTE SQL has a "who" CTE (cohort definition) and a separate "what they
 did" CTE (event/stage source). Both originally have parallel period/scope
 filters (e.g. `cohort_period IN ('P1', ...)`). You broaden the cohort filter to
-include more rows (e.g. drop the period filter so NoApp / unscored / cross-period
+include more rows (e.g. drop the period filter so not-started / unscored / cross-period
 records are included). You don't touch the event-source CTE.
 
 The result: the JOIN now computes a "stage" or "outcome" for each cohort
@@ -58,16 +60,15 @@ other period*.
 
 You've recently changed a cohort-scope filter, AND one or more of:
 
-- **Reverse-ordered rank chart**: Low bucket beats High bucket on a Net /
-  cumulative / conversion rate (e.g. Low Net ~47% > High Net ~23%)
+- **Reverse-ordered rank chart**: Low bucket beats High bucket on a net /
+  cumulative / conversion rate
 - **Per-step rates look fine, cumulative does not**: each conditional
   transition rate (col 2 = X→Y given X reached, col 3 = Y→Z given Y reached)
   is monotone-correct, but the "% of full cohort that reached the final
   stage" column is inverted or noisy
-- **NoApp→FirstStep rate is too high for low-propensity bucket**: e.g.
-  ~86% of "Low" records reached AppCreated when only ~33% should have
-  (because Low's "AppCreated" includes records that applied for a
-  DIFFERENT period than the analysis is supposed to scope)
+- **The entry rate is too high for the low bucket**: far more low-scored records
+  reached the first step than should, because the step includes activity from a
+  DIFFERENT period than the analysis is supposed to cover
 - **Headline lift unaffected, but funnel matrix broken**: the simpler
   bucket-vs-bucket lift number on resolved events stayed correct because
   it used a period-scoped event source; only the funnel/stage matrix that
@@ -80,7 +81,7 @@ fix is to make the stage/event source period-aware so it returns NULL (or the
 explicit base state) for records whose stage isn't from the analysis-scoped
 period.
 
-### Pattern: period-scoped stage with NoApp fallback
+### Pattern: period-scoped stage with a not-started fallback
 
 ```sql
 -- BEFORE (broken — broadened cohort, but stage source unchanged)
@@ -111,9 +112,9 @@ latest_stage AS (
 ),
 joined AS (
   -- LEFT JOIN preserves the broadened cohort. Records without a period-A
-  -- stage (i.e. they're in the cohort but didn't apply for period A) get
+  -- stage (i.e. they're in the cohort but did nothing in period A) get
   -- the explicit base state.
-  SELECT fb.bucket, COALESCE(ls.stage, 'No Application') AS stage
+  SELECT fb.bucket, COALESCE(ls.stage, 'Not Started') AS stage
   FROM cohort_broadened fb
   LEFT JOIN latest_stage ls USING (entity_id)
 )
@@ -147,57 +148,19 @@ from the same events table and verify each one is period-scoped or
 period-broadened to match the cohort.
 
 Cross-check against a **resolved event metric** that uses a period-scoped
-event source: if the lift on `IF(deposited_in_period_A, 1, 0)` looks
+event source: if the lift on `IF(paid_in_period_A, 1, 0)` looks
 sensible for the same cohort but the funnel matrix doesn't, the leak is in
 the stage source, not the cohort.
 
-## Example (from issue trail)
-
-Symptom in a model-quality funnel matrix on a multi-period propensity
-dashboard (numbers illustrative, magnitudes and ordering preserved):
-
-| Bucket | NoApp→App | App→Sub | Sub→Acc | Acc→Dep | **Net** |
-|---|---|---|---|---|---|
-| High | ~96% | ~99% | ~72% | ~33% | ~23% |
-| Developed | ~96% | ~98% | ~69% | ~41% | ~27% |
-| Emerging | ~80% | ~98% | ~68% | ~30% | ~16% |
-| **Low** | ~86% | ~98% | ~77% | ~72% | **~47%** ← Low Net > High Net?! |
-
-Low's NoApp→App at ~86% was the bigger giveaway (a Low-propensity record
-should rarely even apply). Both anomalies traced to the same root: the
-`latest_stage` CTE had its `cohort_period IN (period-A)` filter dropped
-when the cohort was broadened, so Low-bucket records that actually advanced
-for **period B** had their funnel_stage="Enrolled" pulled in as their
-"period-A stage." Period-B advancers are over-represented in Low (they signed
-up for a different period, so the model rated their period-A propensity low —
-correctly).
-
-Fix: restore the `cohort_period` filter on `latest_stage`, change the
-`joined` CTE from INNER to LEFT JOIN, and `COALESCE(stage, 'No Application')`.
-
-After the fix:
-
-| Bucket | NoApp→App | App→Sub | Sub→Acc | Acc→Dep | **Net** |
-|---|---|---|---|---|---|
-| High | ~90% | ~99% | ~70% | ~29% | **~18%** |
-| Developed | ~85% | ~99% | ~66% | ~33% | **~18%** |
-| Emerging | ~66% | ~98% | ~67% | ~23% | **~10%** |
-| Low | ~33% | ~98% | ~58% | ~28% | **~5%** |
-
-Net rates now monotone (modulo High≈Developed which is itself a separate,
-real model-quality finding). NoApp→App now ~33% for Low (matches intuition:
-most low-propensity records never apply *for this period*).
-
 ## Notes
 
-- This is structurally similar to but distinct from `bq-join-using-ambiguous-case-silent-empty`
-  (CASE-statement ambiguity in joins) and `null-bucket-hides-progressors-in-snapshot-training`
+- This is structurally similar to but distinct from
+  [null-bucket hides progressors](../null-bucket-hides-progressors-in-snapshot-training/SKILL.md)
   (NULL bucket suppression masking conversion in training data). Those operate
   at the value-encoding layer; this skill operates at the *scope-filter*
   layer of the SQL.
 - Especially insidious in dashboards built on top of multi-period prediction
-  tables (e.g. multi-term academic systems with multiple enrollment periods per
-  year; subscription systems with monthly + annual plans; multi-region traffic
+  tables (e.g. subscription systems with monthly + annual plans; multi-region traffic
   data) where the same record can have legitimate events under multiple scopes.
 - A useful invariant test for any rank-quality dashboard is: assert that
   the Net (cumulative) column is monotone in the bucket ranking — within a
@@ -207,13 +170,3 @@ most low-propensity records never apply *for this period*).
   symptom is in the cumulative column, but the root cause is two CTEs
   upstream. Trace the lineage of each metric column back to its event source
   and verify scope alignment.
-
-## References
-
-- Original surfacing: a multi-period propensity model-quality dashboard,
-  funnel-stage matrix. The bug appeared when broadening the cohort to include
-  NoApp (no-application) records, in service of a unified "everyone scored as
-  the base" page-wide cohort decision.
-- Sister skills:
-  - `null-bucket-hides-progressors-in-snapshot-training` — same family
-    (cohort-vs-event scope mismatch in ML training data)

@@ -12,89 +12,95 @@ description: |
   a .provenance.md file or document where data came from.
 ---
 
-# Data Provenance Verifier
+# Data provenance verifier
 
-AI coding agents sometimes generate plausible-looking data files instead of fetching
-real data — especially when the real source requires browser interaction, API keys,
-or authentication. The fabricated data looks right (correct column names, reasonable
-value ranges, seasonal patterns) but is numerically wrong. This is dangerous because
-experiments run on fabricated data produce specific quantitative claims that appear
-credible but are based on fiction.
+AI coding agents sometimes write plausible-looking data files instead of fetching real
+data, especially when the source needs a browser, an API key or a login. The invented
+data looks right (column names, value ranges, seasonal shape) and is numerically wrong,
+and every number computed from it is wrong too.
 
-This skill catches fabricated data before it contaminates analysis results.
+## When this applies
 
-## When This Applies
+A repository holds CSV, JSON or Excel files from outside sources (weather, search trends, economic or
+public data); an agent or an automated process committed them; nothing says where they came from;
+the user asks to verify or document a source; or you are picking up someone's project and find data
+files.
 
-- A repository contains CSV/JSON data files from external sources (weather APIs,
-  Google Trends, economic databases, public datasets)
-- Data was committed by an AI agent or automated process
-- No provenance documentation exists for data files
-- The user asks to verify, audit, or document data sources
-- You're picking up a project from a previous session and notice data files
+**Real data has traceable provenance.** If you cannot trace how a file got into the repository, treat
+it as unverified until you have checked it. Checking takes minutes; analysis built on invented data
+wastes weeks.
 
-## The Three-Layer Audit
+## Two rules
 
-### Layer 1: Provenance Documentation Check
+1. **Never replace or overwrite a data file.** Not on a mismatch, not with a "real" copy,
+   not after renaming the old one. Report what you found. If the person asks for a fresh
+   copy, save it under a new name beside the original, and let them decide which to use.
+2. **Three results only: matches, differs, cannot tell.** "Differs" means the file and the
+   source disagree. It does not say why, and it is not proof of fabrication: sources get
+   revised, sampled sources move between downloads, and a different query gives a
+   different answer. "Cannot tell" is a normal result. Do not round it to either side.
 
-Scan for data files and check if each has provenance documentation:
+Never turn off certificate checking to make a fetch work. A source you could not reach
+over a verified connection is "cannot tell".
+
+## Layer 1: what does the repository say about each file?
 
 ```bash
-# Find all data files
-find . -name "*.csv" -o -name "*.json" -o -name "*.xlsx" | grep -v node_modules | grep -v .git
-
-# For each, check for companion provenance file
-# Expected: data/file.csv -> data/file.provenance.md OR header comment in file
+find . \( -name "*.csv" -o -name "*.json" -o -name "*.xlsx" \) -not -path "*/node_modules/*" -not -path "*/.git/*"
 ```
 
-For each data file, check:
-1. Does a `.provenance.md` companion file exist?
-2. Does the CSV have a header comment documenting the source?
-3. Does git blame show it was committed by an AI agent vs a human?
-   (Check commit messages for "Claude", "AI", "automated", "Co-Authored-By: Claude"
-   — AI work is often committed under a human's name via PR merge)
+For each data file:
+1. Is there a `.provenance.md` companion file?
+2. Does the file have a header comment naming its source?
+3. Who committed it? Check commit messages for "Claude", "AI", "automated" or
+   "Co-Authored-By"; agent work is often committed under a person's name.
+4. Is there a script that fetches it, and is the library that script needs installed?
 
-Flag files with no provenance as "unverified."
+Mark files with no provenance as unverified.
 
-### Layer 2: Source Verification (spot-check)
+## Layer 2: compare with the source
 
-For each unverified file, attempt to verify against the claimed source:
+`scripts/check_provenance.py` (in this skill's folder) does the comparison. It reads two
+tables, matches rows on the key columns you name, and compares the values. Standard library
+only, read-only, certificates verified.
 
-**Weather data (Open-Meteo, NOAA, Met Office):**
-```python
-# Fetch 10 days from the real API and compare
-import urllib.request, json, ssl
-ctx = ssl.create_default_context()
-ctx.check_hostname = False
-ctx.verify_mode = ssl.CERT_NONE
-url = f"https://archive-api.open-meteo.com/v1/archive?latitude={lat}&longitude={lng}&daily=temperature_2m_mean,precipitation_sum&start_date={start}&end_date={end}"
-# Compare: real values should match within ±0.5 for temperature, ±1.0 for precipitation
+```bash
+# fetch from the source now
+python3 <skill folder>/scripts/check_provenance.py data/file.csv \
+  --url "https://..." --key date --value temperature --tolerance 0.5
+
+# or compare with a copy you downloaded yourself (browser export, API client)
+python3 <skill folder>/scripts/check_provenance.py data/file.csv \
+  --reference /tmp/fresh.csv --key date
 ```
 
-**Google Trends data:**
-- Weekly anchor values should be integers (Google Trends returns whole numbers)
-- The max value in any date range should be exactly 100 (Google normalizes to 100)
-- If values are non-integer on weekly boundaries, the data was interpolated from
-  something — check if the anchor points match real Google Trends exports
-- Best verification: use browser automation to download from trends.google.com
-  and compare the weekly values
+| Exit | Result | Meaning |
+|---|---|---|
+| 0 | matches | every checked value agrees within `--tolerance` |
+| 1 | differs | at least one value disagrees; the rows are listed |
+| 3 | cannot tell | failed fetch, certificate error, empty, damaged or cut-short file, missing columns or rows, blank source values, or gaps inside the `--noise` band |
 
-**Economic/financial data (FRED, ONS, BoE):**
-- Fetch a sample from the official API and compare
-- Monthly data should have exact date alignment (1st of month for most sources)
-- Values should match to the published decimal precision
+`--spot-check` is for a file and a source copy that cover different rows on purpose: it compares
+the rows they share (at least 10). `--json-path daily`
+reads a table held inside a JSON reply. See [references/sources.md](references/sources.md) for
+what to expect from particular sources: tolerances, sampled sources and what to download.
 
-**General heuristics for spotting fabricated data:**
-- Suspiciously smooth patterns (real data has noise)
-- Round numbers where the source provides decimals (or vice versa)
-- Values that are close but not exact (mean absolute error 1-3 points = likely fabricated)
-- No fetching script in the codebase but data file exists
-- The library needed to fetch the data (e.g., pytrends) isn't installed
-- Data extends beyond what the source provides (e.g., daily Google Trends for >90 days
-  when the API only gives weekly for longer ranges)
+Excel files: export the sheet to CSV first. The script does not read `.xlsx`.
 
-### Layer 3: Documentation Remediation
+## Reasons to look closer (never a verdict)
 
-For each verified file, create or update provenance documentation:
+These say which file to check first. None of them shows a file is fabricated.
+
+- Patterns that are smoother than real measurements
+- Round numbers where the source publishes decimals, or the other way round
+- No fetching script in the codebase, or the library it would need is not installed
+- Data that goes further than the source provides (for example daily values over a range
+  the source only publishes weekly)
+
+## Layer 3: write down what you found
+
+Create `<file>.provenance.md`. If one already exists, show the person what you would add and
+do not overwrite it.
 
 ```markdown
 # Provenance: {filename}
@@ -102,44 +108,20 @@ For each verified file, create or update provenance documentation:
 - **Source:** {URL or API endpoint}
 - **Download date:** {ISO date}
 - **Method:** {API call / browser export / manual download / unknown}
-- **Processing:** {any transformations applied — interpolation, aggregation, filtering}
-- **Verification:** {date verified, method used, match quality}
-
-## History
-- **v1 ({date}):** {status — REAL / FABRICATED / UNVERIFIED}
+- **Processing:** {interpolation, aggregation, filtering}
+- **Verification:** {date checked, command run, result: matches / differs / cannot tell, rows checked}
 ```
 
-For files confirmed as fabricated:
-1. Back up the fabricated file as `{filename}.FABRICATED.{ext}`
-2. Fetch real data from the source (use browser automation if needed)
-3. Replace the fabricated file with real data
-4. Document the replacement in the provenance file
-
-## Output
-
-Produce a summary report:
+## Report
 
 ```
-=== Data Provenance Audit ===
+=== Data provenance check ===
 
-VERIFIED (real data):
-  data/weather_daily.csv — Open-Meteo API, matched within ±0.4
+MATCHES       data/weather_daily.csv      30 of 30 rows, tolerance 0.5
+DIFFERS       data/search_trends.csv      12 of 52 weeks disagree with a fresh export
+CANNOT TELL   data/custom_features.csv    looks computed; no source to compare with
+NO PROVENANCE data/holiday_calendar.csv   source unknown
 
-FABRICATED (replaced):
-  data/search_trends.csv — MAE ~2 points vs real Google Trends, replaced with browser export
-
-UNVERIFIED (no source to check against):
-  data/custom_features.csv — appears to be derived/computed, not external
-
-MISSING PROVENANCE:
-  data/holiday_calendar.csv — no .provenance.md, source unknown
-
-Actions taken: 1 file replaced, 2 provenance files created, 1 flagged for review
+Changed: 2 new .provenance.md files. No data file was changed.
+Needs your decision: data/search_trends.csv
 ```
-
-## Key Principle
-
-Real data has traceable provenance. If you can't trace how a data file got into
-the repository, treat it as suspect until verified. The cost of checking is minutes;
-the cost of building analysis on fabricated data is weeks of wasted work and
-potentially wrong business decisions.
