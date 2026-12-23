@@ -96,18 +96,6 @@ exposes it.
 - A regression test that puts `log_<y_col>` in `x_cols` asserts it is dropped
   before the fit at each layer.
 
-## Example
-
-A causal-impact webapp's covariate assembly ran
-`x_cols = [c for c in x_cols if c != y_col]` (target = `revenue`). A "Log revenue
-(log1p)" enrichment — described as *"use as alternative target"* — had its
-generated column `log_revenue` auto-added to `x_cols`. `log_revenue` ≠ `revenue`,
-so the guard missed it. The fitted BSTS weight for `log_revenue` was **+1.015**
-(band `[+0.987, +1.042]`); every real covariate sat at ~0.01. The headline causal
-effect / CI / p-value for that run were all contaminated. The leak was invisible
-until a per-covariate weights panel surfaced it. The same `!= y_col` guard existed
-at 7 sites; none excluded `log_<target>`.
-
 ## Notes
 
 - The fix is cheap; finding the bug is not — the guard reads as correct and the
@@ -115,5 +103,14 @@ at 7 sites; none excluded `log_<target>`.
   driver of X?" intuition) is the reliable detector.
 - Distinct from generic train/test leakage: here the leaked feature is in the SAME
   rows as the target, a transform of it — the model is partly regressing y on y.
-- See also: `null-bucket-hides-progressors-in-snapshot-training`,
-  `sentinel-real-disjunction-clamp` (other quiet feature/label-integrity traps).
+- Other quiet feature and label integrity traps: a
+  [NULL bucket hiding progressors](../null-bucket-hides-progressors-in-snapshot-training/SKILL.md),
+  and a sentinel value (999) satisfying a "greater than" bucket test.
+
+## Example (made-up numbers)
+
+A causal-impact pipeline ran `x_cols = [c for c in x_cols if c != y_col]`. A "log of the outcome"
+enrichment had added `log_<target>` to `x_cols`, and the guard missed it. The fitted weight for that
+one column was about 1.0 while every real covariate sat near 0.01, so the effect estimate, interval
+and p-value of the whole run were contaminated. It stayed invisible until a per-covariate weights
+panel showed it.

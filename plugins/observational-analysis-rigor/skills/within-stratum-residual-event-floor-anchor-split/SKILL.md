@@ -20,9 +20,11 @@ date: 2026-06-23
 
 # Within-stratum residual: floor on events, split the anchors
 
+**Read this when** a ranking by rate is confounded by level, stage or tier and someone wants to act on one member of it.
+
 ## Problem
-You have a descriptive ranking of cohort members by an outcome rate (e.g. "share of each program's
-browsers who enrolled"), and someone wants the ranking turned into an **actionable** insight. But the
+You have a descriptive ranking of cohort members by an outcome rate (e.g. "share of each category's
+browsers who bought"), and someone wants the ranking turned into an **actionable** insight. But the
 ranking is **confounded** by a covariate — the top members are mostly one level / one stage / one
 type. The question that decides whether anything ships: *is there a real residual within the same
 stratum (does member A still beat member C among same-level peers), or does the spread just collapse
@@ -34,14 +36,14 @@ entirely noise + composition.
 
 ## Context / Trigger conditions
 - A ranked, confounded cohort/segment metric asked to be made "actionable" or "a lever."
-- A known confounder you can stratify on (academic level, funnel stage, product tier, vintage).
+- A known confounder you can stratify on (account level, funnel stage, product tier, vintage).
 - Small data: the **numerator** (outcome events) is tiny even when the population looks fine
-  (e.g. 60–200 members but only 7–48 outcome events each).
+  (say 50–250 members but only 5–40 outcome events each; made-up numbers).
 - ≥2 time anchors / snapshots of the same cohort available.
 
 ## Solution — the three legs, in order
 1. **Floor on OUTCOME EVENTS, not population.** A member can have a big denominator (200 browsers)
-   but a tiny numerator (10 enrolled). Apply the confirmation floor (a common choice is **≥15 outcome
+   but a tiny numerator (10 bought). Apply the confirmation floor (a common choice is **≥15 outcome
    events**) to the *numerator count per member*. Members below it may be **shown for completeness but
    must NOT anchor any claim** — say so explicitly.
 2. **SPLIT the time-anchors; do NOT pool.** Re-compute the within-stratum ordering at **each anchor
@@ -69,26 +71,24 @@ a lever, while cells are thin.
   flagged as directional-only.
 - Every below-floor member is visibly marked "too few outcome events to judge."
 
-## Example
-Ranking segments by browse→convert %, confounded by a two-value covariate `level` (e.g. entry-tier vs advanced-tier).
-- Pooled within one `level`: segments **A** and **B** both ~2× segment **C** — looks like two findings.
-- Leg 1 (event floor ≥15 converted): A=28, B=23, C=17 clear; D/E/F at 7–10 do **not** → drop D/E/F from claims.
-- Leg 2 (split anchors): A>C and B>C at **both** snapshots → directionally stable.
-- Leg 3 (hold funnel stage fixed): **A stays ahead** (~1.8×, thin cell); **B collapses to ≈C** because
-  B's members were disproportionately further down-funnel.
-- **Verdict:** A is the one actionable segment; B's lead was stage composition; C/D/E/F are baseline.
-  Headline: "ranking mostly mirrors `level`, with A the real exception."
+## Example (illustrative)
+
+Segments ranked by browse-to-purchase rate, confounded by a two-value covariate `tier`
+(entry or advanced).
+- Pooled within one tier, segments **A** and **B** both sit well above segment **C**: it looks
+  like two findings.
+- Leg 1: A, B and C clear the event floor; D, E and F do not, so they anchor no claim.
+- Leg 2: A > C and B > C at **both** snapshots.
+- Leg 3, funnel stage held fixed: **A stays ahead** (thin cell); **B falls to about C**, because
+  B's members were disproportionately further down the funnel.
+- **Verdict:** A is the one actionable segment; B's lead was stage mix. Headline: "the ranking
+  mostly mirrors `tier`, with A the real exception."
 
 ## Notes
 - This is the operational consequence of "confirmation budget = outcome events, not data richness":
   every extra split spends events you don't have, and matched-grain spends the most.
 - The cross-stratum power fix (more anchors / a cross-cycle unique-member sample) is a *separate*
   effort — note where power runs out and defer the powered version, don't fake it on thin cells.
-- See also: `cohort-milestone-lift-is-funnel-position-not-effect` (the confounder is often just funnel
-  position), `wide-signal-sweep-confirm-budget-is-events-not-compute`,
-  `single-anchor-point-estimate-needs-range-framing`,
-  `observational-version-comparison-confounded-by-time`,
-  `trailing-window-population-decline-seasonal-vs-real`,
-  `conditional-funnel-by-segment-within-level` (the multi-transition extension — when the ranked metric is a
-  whole FUNNEL, decompose into conditional transitions to localize *where* the segment acts + flag
-  downstream-conditioned attributes that read 100% at upstream gates).
+- See also: [the parent skill](../cohort-milestone-lift-is-funnel-position-not-effect/SKILL.md) (the confounder is often just funnel position),
+  [conditional funnel by segment](../conditional-funnel-by-segment-within-level/SKILL.md) (when the ranked
+  metric is a whole funnel).

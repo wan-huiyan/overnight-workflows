@@ -19,6 +19,8 @@ date: 2026-07-07
 
 # Validate a coverage-limited join is unbiased before trusting its estimate
 
+**Read this when** a join, bridge table or partial instrumentation lets you see the outcome for only part of the population.
+
 ## Problem
 
 You need an outcome or attribute that lives on a related entity, but the link is **coverage-limited**
@@ -31,7 +33,7 @@ subset. Two instinctive moves are both wrong:
 - **Report the matched-subset rate as the population rate** → silently biased *if coverage is
   non-random* (e.g. matched rows skew toward further-along / more-engaged / higher-income entities).
 
-The coverage % alone doesn't tell you which. "76% coverage" could be perfectly unbiased or badly
+The coverage % alone doesn't tell you which. "75% coverage" could be perfectly unbiased or badly
 skewed — you have to *check*.
 
 ## Context / Trigger conditions
@@ -56,7 +58,7 @@ isn't linked — but it inherits that table's coverage (only rows that produced 
 you trust at ~100%. Sources, in order of preference:
    - A different slice/cohort where full linkage *does* exist (e.g. a recent cycle covered by a
      complete identity graph while the older cycle only has the bridge).
-   - An aggregate control total from an authoritative source (a reported enrollment count, a billing
+   - An aggregate control total from an authoritative source (a reported order count, a billing
      total, a source-system COUNT).
    - The same population via a second, independent linkage path.
 
@@ -79,21 +81,6 @@ the %); confirm the reference is genuinely independent of the bridge (not the sa
 if no independent reference exists, mark the estimate **coverage-limited / unverified** rather than
 asserting it.
 
-## Example (a two-cycle funnel with a partial identity bridge)
-
-The primary `application` record has **no foreign key to the `account`** that carries the outcome
-label, so the outcome can't be joined directly. A complete identity graph exists **only for the
-current cycle**. For the prior cycle the only bridge is a peripheral child table (`supporting_documents`)
-carrying both `application_id` and `account_id` — but it covers only part of the outcome records
-(say roughly three-quarters).
-
-Rather than treat the uncovered remainder as "did not convert" (undercount) or trust the covered
-subset blindly, benchmark on the **current cycle**, where BOTH the bridge and the full graph exist:
-if the *bridged-subset* outcome rate matches the *full-coverage* rate within about a percentage point,
-the bridge is ~unbiased for this outcome, so the prior-cycle restricted rate is trustworthy with a
-stated coverage caveat — no need to rebuild the (expensive, fuzzy) identity graph. Had they diverged,
-the prior-cycle number would be reported as bounded/unverified instead.
-
 ## Notes
 
 - This is the descriptive-analysis sibling of feature-join-path coverage decisions — but the question
@@ -106,5 +93,5 @@ the prior-cycle number would be reported as bounded/unverified instead.
 
 ## References / See also
 
-- `snapshot-transient-state-cohort-censors-outcome-use-ever-entered-from-history` — related snapshot-vs-history censoring trap.
+- [rebuild a transient-state cohort from history](../snapshot-transient-state-cohort-censors-outcome-use-ever-entered-from-history/SKILL.md) — related snapshot-vs-history censoring trap.
 - Missing-data taxonomy: MCAR / MAR / MNAR (Rubin 1976) — the check above distinguishes MAR-enough from MNAR empirically.

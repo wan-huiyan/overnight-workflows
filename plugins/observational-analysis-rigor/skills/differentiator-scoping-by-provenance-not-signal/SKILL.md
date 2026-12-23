@@ -20,6 +20,8 @@ date: 2026-05-20
 
 # Differentiator scoping — define by provenance, not by the broad signal
 
+**Read this when** a deliverable is meant to show what only you can see, and the category is being defined by concept rather than by data source.
+
 ## Problem
 
 When the goal of a piece of work is to **highlight a differentiator** — what
@@ -84,28 +86,6 @@ differentiator claim feel like the same set — but they aren't.
 - The person who asked can articulate *why* each tier is or isn't the
   differentiator — in provenance terms, not concept terms.
 
-## Example
-
-A dashboard client asked to "surface more on-site behaviour insight — highlight
-our strength, because a prior vendor already did the CRM analysis."
-
-- **Concept-based definition (the trap, initially recommended and accepted):**
-  "behaviour = anything the user actively does" — web visits, logins,
-  *and* campaign/event attendance, checklist completion.
-- **Leak test:** campaign attendance and checklist completion are real
-  "behaviour" — but they are recorded *in the CRM*. The prior vendor, who
-  worked from the CRM, already had them. Badging them "our differentiator"
-  would have been an over-claim.
-- **Provenance-based resolution (two-tier):** Tier 1 = portal clickstream (web
-  visits, searches, logins — observable only in *our own* first-party event
-  stream, genuinely unseen by CRM-based work); Tier 2 = observed engagement
-  (attendance, checklist — real, but CRM-sourced, labelled honestly as
-  supporting). The whole deliverable was then built on the two-tier definition.
-
-The concept-based answer had been *recommended by the model and picked by the
-user* — it took an advisor pass to surface that the differentiator goal demanded
-a provenance cut. The fix was one re-asked question.
-
 ## Notes
 
 - The tell: the **concept word** ("behaviour", "engagement", "AI", "real-time")
@@ -118,5 +98,5 @@ a provenance cut. The fix was one re-asked question.
   differentiator that survives "we already had that" is worth more than a broad
   one that doesn't.
 - Related: a two-tier split is also the honest move when a metric or claim mixes
-  strong and weak evidence — see `single-anchor-point-estimate-needs-range-framing`
+  strong and weak evidence — see [range framing](../single-anchor-point-estimate-needs-range-framing/SKILL.md)
   for the dashboard-copy sibling of "don't let a clean framing overclaim".

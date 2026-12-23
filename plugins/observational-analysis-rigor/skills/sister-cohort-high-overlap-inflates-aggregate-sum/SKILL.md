@@ -24,6 +24,8 @@ disable-model-invocation: true
 
 # Sister cohort with high overlap inflates aggregate sum
 
+**Read this when** you are about to add a strict/loose or sharp/broad variant of a cohort to a headline total.
+
 ## Problem
 
 You're adding a new cohort C' to a dashboard / report / pipeline. C' is a
@@ -38,10 +40,10 @@ The naive extension is `M += size(C')`. The trap:
 - **Low overlap (<30%)**: defensible. The disclaimer covers it. Readers
   intuitively read "across cohorts" as "if an entity is in 2 cohorts it
   counts twice". Real new members from C' justify the inclusion.
-- **High overlap (>70%)**: **misleading**. C' contributes ~0% new members
+- **High overlap (>70%)**: **misleading**. C' contributes few new members
   to the pool but inflates the metric by ~size(C'). The disclaimer no
   longer covers it because reasonable readers don't expect a sister
-  cohort to be ~95% redundant. The headline metric grows visibly without
+  cohort to be almost entirely redundant. The headline metric grows visibly without
   the underlying pipeline growing.
 
 This is a one-way ratchet: once shipped, removing C' from the aggregate
@@ -62,8 +64,8 @@ Better to make the right call at introduction time.
 - The aggregate is rendered as a **hero number** (top-of-page strip,
   stakeholder-facing KPI, executive dashboard tile) — i.e., it gets read at
   a glance without the disclaimer being visible.
-- The design doc / analysis doc already quantifies the overlap (e.g.,
-  "~90% C∩C' daily overlap" or "Sharp ∩ Broad ≈ 900/1100 = 80%"). If
+- The design doc / analysis doc already quantifies the overlap (e.g.
+  "~90% C∩C' daily overlap"). If
   it doesn't, **probe the overlap first** — see Step 1 below.
 
 ## Solution
@@ -91,7 +93,7 @@ SELECT
 Always compute `overlap_pct_of_smaller` (intersect ÷ min(n_c, n_c_prime)),
 NOT `intersect ÷ union` (which understates overlap when the cohorts are
 unequal sizes). The "smaller-cohort %" is what readers perceive: if
-89 of 91 C members appear in C' too, that's ~98% overlap from C's
+45 of 50 C members appear in C' too, that's 90% overlap from C's
 side regardless of C's size.
 
 ### Step 2 — Apply the decision matrix
@@ -105,24 +107,14 @@ side regardless of C's size.
 ### Step 3 — Implement the exclusion (if >70% overlap)
 
 ```python
-# Hero strip: live worklist size = sum of action cohorts (C1–C5 + C6 +
-# C7). Cohorts may overlap; we surface this as "across cohorts" not
-# "deduped" to avoid the unverifiable unique-count claim flagged by an
-# earlier metric audit.
-# C_PRIME is DELIBERATELY EXCLUDED from worklist_total: per the design ADR
-# it is by-design an alternate framing of the SAME upstream pool as cohort C
-# (>90% overlap today), and including it here would visibly inflate the
-# hero "across cohorts" count by a near-duplicate. Operators still see
-# C_prime's own size on its card. Cross-card dedup tracked as a follow-up
-# issue.
+# Cohorts may overlap; the total is labelled "across cohorts", not "deduped".
+# c_prime is DELIBERATELY EXCLUDED: it is an alternate framing of the same
+# pool as cohort c (about 90% overlap when introduced), so adding it would inflate
+# the headline with near-duplicates. Cross-cohort dedup: see follow-up issue.
 worklist_total = sum(
     v for v in [
-        cohort_sizes.get("c1"), cohort_sizes.get("c2"),
-        cohort_sizes.get("c3"), cohort_sizes.get("c4"),
-        cohort_sizes.get("c5"),
-        applied.get("n_total"),
-        accepted_not_deposited.get("n_total"),
-        # NOTE: c_prime deliberately excluded — see comment block above
+        sizes.get("a"), sizes.get("b"), sizes.get("c"),
+        # c_prime deliberately excluded; see the comment above
     ] if v
 )
 ```
@@ -172,7 +164,7 @@ inline comment.
 After shipping the exclusion:
 
 1. **Number sanity check on production**: `worklist_total` should equal
-   the pre-change value plus/minus only the C2-C5 / C6 / C7 daily drift.
+   the pre-change value plus or minus only the other cohorts' daily drift.
    If it jumps by ~size(C'), the exclusion didn't take effect.
 2. **Narrative-facing test**: any auto-generated narrative (LLM cold-open,
    summary tile, hero-strip prose) should NOT cite the new C' size as a
@@ -183,20 +175,6 @@ After shipping the exclusion:
    `cohort_sizes.get('c_prime')` is NOT a contributor to `M`'s
    computation. Otherwise a future "let me clean up this code" PR
    re-adds it.
-
-## Worked example: introducing a broad sister cohort
-
-- C = sharp cut (≥1 of top-3 signals) — ~90 entities today
-- C' = broad cut (≥4 of 8 behavioral signals) — ~90 entities today
-- Intersection: ~85 entities (C' ∩ C ÷ min ≈ 95% overlap)
-- Existing aggregate: `worklist_total` (hero strip, "across cohorts")
-- Decision: **exclude C'** per Step 2 (>70% overlap → exclude)
-- Implementation: code comment block above + `cohort_sizes` dict still
-  contains c_prime (the template needs it for the C' card itself) but the
-  `worklist_total` sum comprehension omits it
-- Follow-up: filed a cross-card deduplication issue as the placeholder for
-  the eventual product/UX decision
-- PR: calls it out as a judgment call in the description
 
 ## Notes
 
@@ -214,13 +192,3 @@ After shipping the exclusion:
   unions), feature-flag exposure counts (control + variant cohorts),
   experiment readouts (treatment ∪ holdout), funnel reports (stage A +
   stage B for stage-pair entities).
-
-## References
-
-- Inline implementation pattern: the `worklist_total` sum comprehension
-  + the exclusion comment block (Step 3).
-- Design ADR: the "why two cards, not a single union" decision + its
-  negative-consequences section quantifying the overlap (>90%).
-- Analysis doc: the overlap probe (Sharp ∩ Broad ≈ 900/1100 on backtest).
-- Follow-up issue: cross-cohort deduplication (the deferred product/UX
-  decision).

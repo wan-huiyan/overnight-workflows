@@ -76,13 +76,10 @@ over time," with the date-span/mix shown per group and a pointer to a controlled
   the on-view banner, and the absence of superlatives.
 - Per-unit pricing has a sibling trap: if both versions are priced at the same rate, a "$ comparison"
   only restates the token delta — disclose or compare on tokens/time instead.
-- See also: `claude-code-ab-harness` (the controlled-eval path), `setting-only-logged-on-change-infer-from-default`
-  (its companion: how to *label* the version/effort dimension honestly),
-  `feature-importance-trend-panel-conflates-cohort-shift-with-model-drift`,
-  `predicted-score-cohort-comparison-flips-on-realized-backtest`,
-  `frozen-cohort-rebucket-newer-model-contemporaneity-leak` (the specific
-  frozen-cohort-matrix re-bucket instance, with the ~100%-forward-rate tell).
-
-## References
-
-- Project lesson: slicing by a time-monotonic setting conflates it with time → breakdown not comparison.
+- A controlled eval is the honest path. Label the version and effort dimensions from what was
+  actually logged, not from today's default.
+- A trend panel or a predicted-score comparison has the same confound: a cohort shift looks like
+  model drift.
+- The specific case of re-scoring a frozen cohort with a newer model, where a forward rate near 100%
+  is the tell:
+  [frozen-cohort re-bucket leak](../frozen-cohort-rebucket-newer-model-contemporaneity-leak/SKILL.md).

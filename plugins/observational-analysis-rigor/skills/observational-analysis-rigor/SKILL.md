@@ -19,8 +19,6 @@ author: wan-huiyan + Claude Code
 version: 1.1.0
 ---
 
-# Observational analysis rigor — the validity gate
-
 > **Moved.** The `observational-analysis-rigor` plugin now lives in
 > [wan-huiyan/observational-analysis-rigor](https://github.com/wan-huiyan/observational-analysis-rigor).
 > This copy keeps working but gets no further updates. To switch, run these in Claude Code, one at a time:
@@ -30,6 +28,8 @@ version: 1.1.0
 > /plugin install observational-analysis-rigor@wan-huiyan-observational-analysis-rigor
 > /plugin uninstall observational-analysis-rigor@wan-huiyan-overnight-workflows
 > ```
+
+# Observational analysis rigor — the validity gate
 
 An observational finding fails in two directions. One is boring ("this 'surprise' is just the
 model's top feature restated"). This gate catches the other: **a finding that is genuinely
@@ -56,11 +56,14 @@ gradient. Clean the cohort, then decompose, then de-confound, then interpret.
    tail and the lift inverts as an artifact. (A re-writable milestone date also leaks post-outcome
    activity into a "pre-milestone" window — anchor on an immutable-upstream event and verify it
    precedes the outcome.)
+   **The same probe sizes any window.** Before choosing 7, 14 or 30 days, read the p50 and p70 of
+   the event lag. A window that sees under half the events needs extending, or a caveat beside the
+   metric saying what share it captures.
 
 3. **Decompose every pooled rate by the dominant structural axis before believing a gradient.** A
    pooled rate is a weighted mix; a "gradient" across some other variable is often that variable
    silently proxying the mix (Simpson). Break the pooled number down by the dominant axis (level /
-   segment / program / stage) and read *within* it. Report the sub-population **mix** per segment
+   segment / plan / stage) and read *within* it. Report the sub-population **mix** per segment
    so the composition is visible.
 
 4. **De-confound the survivors with a regression — adjusted OR/coef [CI], multiple-testing-corrected.**
@@ -87,12 +90,16 @@ gradient. Clean the cohort, then decompose, then de-confound, then interpret.
    second way** (different source table, join path, or grain) — and for the highest-stakes headline,
    a third — and confirm they agree before it ships. Independent constructions landing on the same
    value is the evidence; a single construction is a hypothesis. Report SQL, denominators, coverage,
-   and the **as-of date** per headline.
+   and the **as-of date** per headline. Keep the
+   published number out of the prompt of whoever re-derives it, and check the label, cohort and
+   denominator, not only the digits.
 
 8. **Write the honest ledger — retire / reframe / reproduces.** For each prior figure in
    circulation, state a verdict (retire = artifact/leak; reframe = right direction, wrong
    denominator/anchor, give the corrected value; reproduces = re-derived clean) with the
    replacement. State every rate's as-of date; keep protected attributes aggregate-only.
+   **Before quoting one rate or lift as a headline, run it at three or more dates in the cycle.** If it
+   moves by more than about 20%, quote the range; if its direction flips, say so.
 
 9. **Ship the correction to every RENDERED surface — the ledger isn't shipped until the surfaces match.**
    Steps 1–8 make the *finding* true; this makes the *shipped surfaces* true. Editing the sentence that
@@ -102,14 +109,14 @@ gradient. Clean the cohort, then decompose, then de-confound, then interpret.
    retired causal title, regenerate, and *view the render*; don't assume "there is no chart pipeline"),
    **twin / mirrored copies** (a partially-swept twin self-contradicts), and **dashboard payloads / cache
    tables** (a separate baker holds the value). Match each corrected value to the TARGET cell's
-   **construct** (in-window@Nd vs cumulative vs @120d — same numeral, different metric; don't cross them).
+   **construct** (in-window@Nd vs cumulative vs @90d — same numeral, different metric; don't cross them).
    When step 4/5 retires a "lift" to a null, the CHART must lead with the adjusted estimate + a CI whisker
    on the no-lift line and **subordinate** the raw gap (muted, "raw · self-selected"); kill causal titles.
 
 ## When your headline is a NULL, the risk inverts — assert EXTRACTION COMPLETENESS
 
 The nine steps above defend against a finding that is surprising but wrong. A **null**
-("X does not predict Y", "the flag does not mark what the eye dislikes") fails the other
+("X does not predict Y", "the flag does not mark the bad cases") fails the other
 way, and steps 1-8 will not catch it: **under-extraction manufactures nulls.** Every row
 your parser silently drops out of the exposed group weakens the association you are
 testing, so a quiet bug reads as a clean negative — and a clean negative is exactly the
@@ -122,20 +129,25 @@ observable). It is your own extraction dropping rows it should have had.
 code, as a test — not by eye:
 
     assert n_parsed_exposures == raw.count("<the marker>")   # e.g. 50 == 50
-    assert n_parsed_outcomes  == raw.count("<the marker>")   # e.g. 168 == 168
+    assert n_parsed_outcomes  == raw.count("<the marker>")   # e.g. 200 == 200
 
-A real instance: a log parser lost **19 of 218** advisory lines in silence — the source
-format omits a rotation clause at zero degrees, and over-budget records end on a line
-naming no coordinates, so whole blocks were skipped. The totals looked plausible. Left
-unchecked it would have thinned the exposed group and made an already-null result look
-even cleaner.
+A typical case: a log parser silently skips records whose format omits an optional clause, so
+whole blocks go missing. The totals still look plausible, and the thinner exposed group makes a
+null look even cleaner.
+
+**A second way to manufacture a null, and it needs no bug at all.** Under-extraction
+is one route; a POST-HOC FILTER is the other. When a measurement depends on a nuisance
+parameter that is only known to a range, it is tempting to restrict to the units whose
+answer is the same across that range — "conservative", "only what survives the
+uncertainty". It is not conservative. With a binary verdict, a unit that never fires is
+stable BY CONSTRUCTION, so the filter can delete only the units that DO fire, and it
+deletes them differentially by arm. It can turn a clear association into "no difference".
+See [filtering to stable units](references/stability-across-a-nuisance-sweep-selects-on-the-outcome.md).
 
 **And step 7 earns the most on a null.** Build the second construction with the OPPOSITE
 bias — deliberately over-inclusive. If a construction that over-attributes exposure still
-lands on the same answer, the null is not an artifact of under-extraction in either. In
-the case above, attribution by log structure gave 29 units and attribution by geometry
-gave 40, agreeing on only 19 — and both returned the same headline (17% and 18% against a
-20% base rate).
+lands on the same answer, the null is not an artifact of under-extraction in either, even if
+the two disagree about which individual rows were exposed.
 
 ## Red flags — a finding about to ship as an artifact
 
@@ -148,7 +160,11 @@ gave 40, agreeing on only 19 — and both returned the same headline (17% and 18
 | "N% of the matched rows show…" | Is the unmatched fraction missing-at-random? Validate the bridge (step 6). |
 | "We should get them to do X so they advance" | Associational → marker; needs an A/B to be a lever (step 5). |
 | "X turned out NOT to predict Y" (a clean null) | Did your extraction drop exposed rows? Assert parsed counts against the raw source, and re-probe with an over-inclusive construction. |
+| "Restricted to the units whose answer is stable across the sweep" | Selection on the outcome. If the verdict is binary, one class is stable by construction, so the filter deletes only the other — and unevenly by arm. Report every parameter value unfiltered ([why](references/stability-across-a-nuisance-sweep-selects-on-the-outcome.md)). |
 | A raw effect is negative/null but "should" be positive | Simpson — control the axis, it may flip (steps 3–4). |
+| "The error/movement is bigger than the object" (a thin margin) | Are both numbers in the same frame? A correction applies to sizes as well as positions; publish the ratio ([why](../finding-verification-live-bq-triple-probe/references/two-quantities-compared-must-share-a-frame.md)). |
+| "The tuned model clears the target on the held-out set" | Was the cut chosen after someone saw held-out outcomes? That is a fit, not a measurement: ask for the honestly-chosen value beside it, and for how many looks the held-out set has had ([why](references/held-out-cut-tuned-on-its-own-errors-manufactures-the-lift.md)). |
+| A low-score group beats a high-score group on a cumulative rate | Was a cohort filter widened while the event or stage source kept a different period? Check the scope of every step ([why](../cohort-broadening-event-source-scope-leak/SKILL.md)). |
 | "I fixed the number" (edited the text) | Did the baked chart / twin doc / cached payload update too? A caption edit doesn't regenerate the chart (step 9). |
 
 ## How to apply
@@ -163,37 +179,50 @@ gave 40, agreeing on only 19 — and both returned the same headline (17% and 18
   propagate to the served/baked copy, embedded charts, twins, and cached payloads. A de-stale PR that
   edited the captions but left a baked chart rendering the retired figure is **incomplete**, not done.
 
-## Deep-dive skills (one per hard step)
+## Where each step goes deeper
 
-Each step generalizes into a focused skill in this bundle; load the matching one when a step gets hard.
+Links ending in `SKILL.md` are sister skills; the rest are reference files. Read the one that matches the
+step that got hard.
 
-- **Step 1 — leak-free PIT cohort:** `pit-history-reconstruction-needs-canonical-code-source-of-truth`,
-  `snapshot-feature-pit-leak-rate-measure-history-change-after-target`,
-  `snapshot-transient-state-cohort-censors-outcome-use-ever-entered-from-history`,
-  `snapshot-churns-out-one-outcome-class-biases-the-rate`,
-  `null-bucket-hides-progressors-in-snapshot-training`,
-  `near-absorbing-state-rate-deflated-by-snapshot-residue`,
-  `ml-feature-pit-derive-from-anchor-else-ablation-upper-bound`,
-  `target-leakage-guard-misses-transforms-of-the-target`,
-  `pit-panel-first-appearance-left-truncation-incident-anchor`
-- **Step 2 — anchor timing:** `metric-window-spec-needs-event-time-distribution-probe`,
-  `funnel-lever-vs-predictor-deleaked-forward-gap`,
-  `cohort-milestone-lift-is-funnel-position-not-effect`,
-  `within-stratum-residual-event-floor-anchor-split`
-- **Step 3 — decomposition / Simpson:** `conditional-funnel-by-segment-within-level`,
-  `two-lever-synergy-scale-dependent-and-simpson-ceiling`,
-  `sister-cohort-high-overlap-inflates-aggregate-sum`
-- **Step 4 — de-confound over time:** `observational-version-comparison-confounded-by-time`,
-  `frozen-cohort-rebucket-newer-model-contemporaneity-leak`,
-  `cohort-broadening-event-source-scope-leak`
-- **Step 5 — marker vs lever:** `differentiator-scoping-by-provenance-not-signal`,
-  `funnel-stage-lift-needs-downstream-capacity-check`
-- **Step 6 — coverage-limited joins:** `coverage-limited-join-validate-unbiased-before-trusting`
-- **Step 7 — triple-probe / re-derive:** `verifier-rederive-from-raw-not-the-checked-artifact`,
-  `finding-verification-live-bq-triple-probe`,
-  `numeric-rederive-confirms-value-not-label-or-cohort`,
-  `blind-rederive-pass-when-orchestrator-already-read-the-answer`,
-  `data-provenance-verifier`,
-  `amplifying-an-existing-number-is-a-provenance-recheck-trigger`
-- **Step 8 — honest ledger / framing:** `single-anchor-point-estimate-needs-range-framing`
-- **Step 9 — ship the correction:** `ship-the-correction-to-every-rendered-surface`
+- **Step 1, leak-free point-in-time cohort:**
+  - [measure-snapshot-feature-pit-leak-rate-from-history](../snapshot-feature-pit-leak-rate-measure-history-change-after-target/SKILL.md)
+  - [pit-history-reconstruction-needs-canonical-code-source-of-truth](../pit-history-reconstruction-needs-canonical-code-source-of-truth/SKILL.md)
+  - [null-bucket-hides-progressors-in-snapshot-training](../null-bucket-hides-progressors-in-snapshot-training/SKILL.md)
+  - [ml-feature-pit-derive-from-anchor-else-ablation-upper-bound](../ml-feature-pit-derive-from-anchor-else-ablation-upper-bound/SKILL.md)
+  - [target-leakage-guard-misses-transforms-of-the-target](../target-leakage-guard-misses-transforms-of-the-target/SKILL.md)
+  - [rebuild-transient-state-cohort-from-history](../snapshot-transient-state-cohort-censors-outcome-use-ever-entered-from-history/SKILL.md)
+  - [snapshot-churns-out-one-outcome-class-biases-the-rate](../snapshot-churns-out-one-outcome-class-biases-the-rate/SKILL.md)
+  - [near-absorbing-state-rate-deflated-by-snapshot-residue](../near-absorbing-state-rate-deflated-by-snapshot-residue/SKILL.md)
+  - [pit-panel-first-appearance-left-truncation-incident-anchor](../pit-panel-first-appearance-left-truncation-incident-anchor/SKILL.md)
+- **Step 2, anchor and window timing:**
+  - [funnel-lever-vs-predictor-deleaked-forward-gap](../funnel-lever-vs-predictor-deleaked-forward-gap/SKILL.md)
+  - [metric-window-spec-needs-event-time-distribution-probe](../metric-window-spec-needs-event-time-distribution-probe/SKILL.md)
+  - [cohort-milestone-lift-is-funnel-position-not-effect](../cohort-milestone-lift-is-funnel-position-not-effect/SKILL.md)
+  - [within-stratum-residual-event-floor-anchor-split](../within-stratum-residual-event-floor-anchor-split/SKILL.md)
+- **Step 3, decomposition and Simpson:**
+  - [conditional-funnel-by-segment-within-level](../conditional-funnel-by-segment-within-level/SKILL.md)
+  - [two-lever-synergy-scale-dependent-and-simpson-ceiling](../two-lever-synergy-scale-dependent-and-simpson-ceiling/SKILL.md)
+  - [sister-cohort-high-overlap-inflates-aggregate-sum](../sister-cohort-high-overlap-inflates-aggregate-sum/SKILL.md)
+- **Step 4, de-confounding over time and scope:**
+  - [observational-version-comparison-confounded-by-time](../observational-version-comparison-confounded-by-time/SKILL.md)
+  - [frozen-cohort-rebucket-newer-model-contemporaneity-leak](../frozen-cohort-rebucket-newer-model-contemporaneity-leak/SKILL.md)
+  - [cohort-broadening-event-source-scope-leak](../cohort-broadening-event-source-scope-leak/SKILL.md)
+- **Step 5, marker or lever:**
+  - [differentiator-scoping-by-provenance-not-signal](../differentiator-scoping-by-provenance-not-signal/SKILL.md)
+  - [funnel-stage-lift-needs-downstream-capacity-check](../funnel-stage-lift-needs-downstream-capacity-check/SKILL.md)
+  - [held-out-cut-tuned-on-its-own-errors-manufactures-the-lift](references/held-out-cut-tuned-on-its-own-errors-manufactures-the-lift.md) (the holdout this step sends you to is itself used up by looking: a cut chosen after seeing held-out outcomes is a fit)
+- **Step 6, coverage-limited joins:**
+  - [coverage-limited-join-validate-unbiased-before-trusting](../coverage-limited-join-validate-unbiased-before-trusting/SKILL.md)
+  - [stability-across-a-nuisance-sweep-selects-on-the-outcome](references/stability-across-a-nuisance-sweep-selects-on-the-outcome.md)
+- **Step 7, re-deriving the number:**
+  - [finding-verification-live-bq-triple-probe](../finding-verification-live-bq-triple-probe/SKILL.md)
+  - [blind-rederive-pass-when-orchestrator-already-read-the-answer](../blind-rederive-pass-when-orchestrator-already-read-the-answer/SKILL.md)
+  - [numeric-rederive-confirms-value-not-label-or-cohort](../numeric-rederive-confirms-value-not-label-or-cohort/SKILL.md)
+  - [two-quantities-compared-must-share-a-frame](../finding-verification-live-bq-triple-probe/references/two-quantities-compared-must-share-a-frame.md)
+  - [verifier-rederive-from-raw-not-the-checked-artifact](../verifier-rederive-from-raw-not-the-checked-artifact/SKILL.md)
+  - [amplifying-an-existing-number-is-a-provenance-recheck-trigger](../amplifying-an-existing-number-is-a-provenance-recheck-trigger/SKILL.md)
+  - [data-provenance-verifier](../data-provenance-verifier/SKILL.md)
+- **Step 8, ledger and framing:**
+  - [single-anchor-point-estimate-needs-range-framing](../single-anchor-point-estimate-needs-range-framing/SKILL.md)
+- **Step 9, ship the correction:**
+  - [ship-the-correction-to-every-rendered-surface](../ship-the-correction-to-every-rendered-surface/SKILL.md)
