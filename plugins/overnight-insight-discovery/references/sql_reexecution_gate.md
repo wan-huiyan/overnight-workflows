@@ -30,8 +30,8 @@ claim:
   effect_value: 3.0
   effect_ci_low: 2.0
   effect_ci_high: 4.5
-  n_count: 378
-  n_denominator: 12947
+  n_count: 300
+  n_denominator: 10000
 supporting_sql:
   path: state/queries/F007.sql
   sha256: <sha256-of-SQL-file>

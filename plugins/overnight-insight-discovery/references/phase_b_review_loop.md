@@ -30,7 +30,7 @@ Anti-patterns caught in v1.0.1 that the panel would have caught in-flight:
    proper cross-cohort significance test yields "3× with wide CI") —
    `data-scientist` catches the missing test; `qa-expert` catches the
    missing reproducibility artefact.
-3. **Un-cited numbers** — the brief cites `n=3,668 In-Process` but that
+3. **Un-cited numbers** — the brief cites `n=4,000 Pending` (illustrative) but that
    total never appeared in `canonical_numbers.md`. `data-analyst` catches
    this on traceability pass.
 4. **Scratch-table TTL** — brief depends on `ml_scratch.overnight_*` view
