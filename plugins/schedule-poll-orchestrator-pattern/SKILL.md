@@ -207,7 +207,7 @@ v5 the client ah-ha insight run (2026-04-21):
 ## References
 
 - The **`successor-handoff`** skill — sibling skill for in-session parent
-  orchestrators. Source:
+  orchestrators. No longer developed; its text is still readable at
   [wan-huiyan/context-baton](https://github.com/wan-huiyan/context-baton/blob/main/plugins/successor-handoff/SKILL.md).
 - The **`claude-code-delayed-execution`** skill — choosing between CronCreate
   and RemoteTrigger dispatch mechanisms.
