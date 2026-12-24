@@ -1,17 +1,17 @@
 ---
 name: overnight-multi-issue-implementation
 description: |
-  Take a cluster of related GitHub issues into reviewed, ready-to-merge stacked PRs overnight. Merges only what
-  you allowed at the start. Use when: (1) 6-15 related issues should close in one autonomous run, often as two
-  PRs; (2) the user will be asleep and cannot merge PR1 between phases; (3) the backlog is UNVALIDATED and needs
-  Phase 0 first: stale-issue triage biased against dismissal, owner cut-line ratification, rulings baked as issue
-  comments, wave-ordered kickoff prompt; (4) a long chain of 10+ independent PRs from a written plan needs a review
-  level per PR; (5) a review subagent comes back BLOCKED or says it has no shell.
-  Specializes `superpowers:subagent-driven-development` for "issues -> stacked PRs by morning". ALWAYS use this
-  skill when the user says "implement these issues overnight", "ship #N–#M autonomously", "wake up to merged
-  PRs", "two-PR overnight plan", "triage this backlog first", "some of these might be stale", "apply the owner's
-  rulings", or wants a stacked-PR autonomous run from an issue cluster. NOT for: synchronous single-PR work (use
-  plain `subagent-driven-development`), polishing a deliverable, or finding insights in data.
+  Run an overnight autonomous workflow that takes a cluster of related GitHub issues (typically a P1 review-panel
+  finding set) into reviewed, ready-to-merge PRs by morning. Merges only what you allowed at the start. Use when:
+  (1) 6-15 related issues should close in one run; (2) they split into two PRs (hardening + features); (3) the
+  user goes to sleep and PR2 stacks on PR1 so it doesn't wait for them to merge; (4) each issue has acceptance
+  criteria, to implement, test and review independently; (5) the backlog is UNVALIDATED and needs Phase 0 first:
+  stale-issue triage biased against dismissal, owner cut-line ratification, rulings as issue comments, wave-ordered
+  kickoff prompt; (6) a chain of 10+ PRs from a plan needs a review level per PR; (7) a reviewer comes back BLOCKED.
+  Specializes `superpowers:subagent-driven-development` for "issues -> stacked PRs by morning". ALWAYS use when
+  the user says "implement these issues overnight", "ship #N–#M autonomously", "wake up to merged PRs",
+  "two-PR overnight plan", "triage this backlog first", "some of these might be stale", "apply the owner's
+  rulings". NOT for synchronous single-PR work (use `subagent-driven-development`).
   Also covers: overnight-review-panel-blocked-reviewer-reads-as-clean,
   subagent-review-tier-calibration-for-overnight-pr-chains.
 author: wan-huiyan + Claude Code
