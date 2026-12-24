@@ -54,7 +54,7 @@ date: 2026-08-06
 # 1.7.1 (2026-04-21, S100 post-CCR-env-mismatch — 1 addition)
 #   Patch release. Adds Phase 0.Y Remote-env toolchain pre-flight gate for any
 #   CCR-dispatched overnight run. Origin: S100 v5 dispatch fired 4 track triggers
-#   into `env_01MBkzjVoKrUNooaYpQq9vvz` ("claude-code-default"), a bare container
+#   into `<environment id>` ("claude-code-default"), a bare container
 #   with no bq/gcloud/Python-stack/skill-tree and `RemoteTrigger` not surfaced in
 #   session registry even when listed in `allowed_tools`. All 4 tracks tapped out
 #   within ~10 min; user killed the run and re-dispatched locally via
@@ -235,6 +235,8 @@ date: 2026-08-06
 #     marginal product; rho_shap isolates genuine co-movement beyond marginals.
 #     See references/shap_interaction_scoring.md.
 ---
+
+> **Retired 2026-12-24.** It names scripts that were never shipped, needs four other skills and asks for the top model on every agent, so it could not be run as written. Kept to read; not installable.
 
 # Overnight Insight Discovery
 

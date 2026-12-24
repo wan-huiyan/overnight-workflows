@@ -5,7 +5,7 @@
 When dispatching an overnight run as Claude Code remote-agent triggers (via
 `RemoteTrigger`, the `schedule` skill, or any CCR-backed environment), the
 environment's toolchain is NOT guaranteed by its name. The default environment
-commonly called `claude-code-default` (`env_01MBkzjVoKrUNooaYpQq9vvz` at time
+commonly called `claude-code-default` (`<environment id>` at time
 of writing) is a **bare** Claude Code container:
 
 - No `bq` CLI

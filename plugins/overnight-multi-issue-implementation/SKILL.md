@@ -11,8 +11,7 @@ description: |
   skill when the user says "implement these issues overnight", "ship #N–#M autonomously", "wake up to merged
   PRs", "two-PR overnight plan", "triage this backlog first", "some of these might be stale", "apply the owner's
   rulings", or wants a stacked-PR autonomous run from an issue cluster. NOT for: synchronous single-PR work (use
-  plain `subagent-driven-development`), polishing an existing deliverable (use `overnight-review-client-delivery`),
-  or generating insights from data (use `overnight-insight-discovery`).
+  plain `subagent-driven-development`), polishing a deliverable, or finding insights in data.
   Also covers: overnight-review-panel-blocked-reviewer-reads-as-clean,
   subagent-review-tier-calibration-for-overnight-pr-chains.
 author: wan-huiyan + Claude Code
@@ -30,10 +29,6 @@ development` with overnight-specific discipline: stacked PRs (so PR2 doesn't
 wait on a human PR1-merge), pre-flight tracker-id audit (concurrent sessions
 on main steal your IDs), final PR-level code review (not just per-task), and
 review-finding preservation as PR comments before squash.
-
-Sister to `overnight-review-client-delivery` (polishes existing deliverables)
-and `overnight-insight-discovery` (generates insights from data). Different
-problem shape, same overnight-autonomous philosophy.
 
 Two real runs back this skill, and both are written up at the end. Passages
 below that say **"the observed run"** or "the observed night" all mean the
@@ -64,8 +59,7 @@ All of these conditions:
 
 NOT for:
 - Synchronous single-PR work → use plain `superpowers:subagent-driven-development`
-- Polishing an existing deliverable → use `overnight-review-client-delivery`
-- Generating insights from data → use `overnight-insight-discovery`
+- Polishing an existing deliverable, or finding insights in data → not this skill
 - One-shot experiments without merge intent → just iterate
 
 ## Phase 0: backlog triage + owner-ruling application (when issues are NOT pre-validated)
@@ -831,10 +825,6 @@ By morning the user should have:
   feeds into Phase A/B.
 - `superpowers:brainstorming` — produces the design doc that feeds into
   the implementation plan.
-- `overnight-review-client-delivery` — sister overnight pattern for
-  polishing an existing deliverable.
-- `overnight-insight-discovery` — sister overnight pattern for surfacing
-  ah-ha findings from data.
 - [references/reviewer-inputs.md](references/reviewer-inputs.md) — a reviewer
   that could not see the code reads as a clean one (this skill's "never
   truncate a findings payload" covers the reviewer that saw and could not be

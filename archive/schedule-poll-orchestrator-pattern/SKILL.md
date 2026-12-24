@@ -20,6 +20,8 @@ version: 1.0.2
 date: 2026-12-24
 ---
 
+> **Retired 2026-12-24.** It was a companion to the two retired overnight workflows and had little use on its own. Kept to read; not installable.
+
 # Schedule-Poll Orchestrator Pattern
 
 ## Problem
@@ -211,7 +213,7 @@ v5 the client ah-ha insight run (2026-04-21):
   and RemoteTrigger dispatch mechanisms.
 - The **`overnight-insight-discovery`** skill — reference consumer of this
   pattern (Phase F / RESUME_MORNING.md). Source:
-  [wan-huiyan/overnight-workflows](https://github.com/wan-huiyan/overnight-workflows/blob/main/plugins/overnight-insight-discovery/SKILL.md).
+  [wan-huiyan/overnight-workflows](https://github.com/wan-huiyan/overnight-workflows/blob/main/archive/overnight-insight-discovery/SKILL.md).
 - Pattern origin: the client v5 overnight run session S98 (2026-04-21).
 
 ## Version history
