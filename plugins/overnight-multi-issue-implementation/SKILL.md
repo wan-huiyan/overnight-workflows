@@ -403,7 +403,7 @@ For each collision-risk branch, surface a 3-way decision to the user BEFORE plan
 
 The user owns this decision. Don't decide unilaterally — the cost asymmetry is large (10 min of audit pre-flight vs. hours of careful manual conflict resolution post-redesign).
 
-For the full pattern, decision rubric, and worked example, see the companion skill `large-redesign-parallel-branch-collision-audit` (plugin in this bundle). It covers the branch-level case only — the third kind below is outside its reach by construction, because there is no branch to diff.
+For the full pattern, decision rubric, and worked example, see the companion skill `large-redesign-parallel-branch-collision-audit` in [agent-traffic-control](https://github.com/wan-huiyan/agent-traffic-control). It covers the branch-level case only — the third kind below is outside its reach by construction, because there is no branch to diff.
 
 **A third kind of collision, and neither pre-flight audit can see it: the same PIECE OF WORK, in two
 places, under two names.** A live session was building a box-to-region join inside its own analysis
