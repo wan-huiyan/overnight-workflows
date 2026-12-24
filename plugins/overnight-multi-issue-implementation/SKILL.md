@@ -5,14 +5,16 @@ description: |
   you allowed at the start. Use when: (1) 6-15 related issues should close in one autonomous run, often as two
   PRs; (2) the user will be asleep and cannot merge PR1 between phases; (3) the backlog is UNVALIDATED and needs
   Phase 0 first: stale-issue triage biased against dismissal, owner cut-line ratification, rulings baked as issue
-  comments, wave-ordered kickoff prompt; (4) a review subagent comes back BLOCKED or says it has no shell.
+  comments, wave-ordered kickoff prompt; (4) a long chain of 10+ independent PRs from a written plan needs a review
+  level per PR; (5) a review subagent comes back BLOCKED or says it has no shell.
   Specializes `superpowers:subagent-driven-development` for "issues -> stacked PRs by morning". ALWAYS use this
   skill when the user says "implement these issues overnight", "ship #N–#M autonomously", "wake up to merged
   PRs", "two-PR overnight plan", "triage this backlog first", "some of these might be stale", "apply the owner's
   rulings", or wants a stacked-PR autonomous run from an issue cluster. NOT for: synchronous single-PR work (use
   plain `subagent-driven-development`), polishing an existing deliverable (use `overnight-review-client-delivery`),
   or generating insights from data (use `overnight-insight-discovery`).
-  Also covers: overnight-review-panel-blocked-reviewer-reads-as-clean.
+  Also covers: overnight-review-panel-blocked-reviewer-reads-as-clean,
+  subagent-review-tier-calibration-for-overnight-pr-chains.
 author: wan-huiyan + Claude Code
 version: 1.6.0
 date: 2026-12-24
@@ -117,7 +119,7 @@ The default shape above is **issues → stacked PRs**. A related but distinct sh
 When to use this variant instead:
 - You have a written plan with ≥10 well-scoped tasks (e.g., page-by-page redesign, route-by-route migration, file-by-file refactor)
 - Tasks are file-disjoint enough that sequential merge to main doesn't cause mid-chain conflicts
-- Risk varies by task (some touch handlers, others are pure restyles) — you want per-PR review-tier calibration (see companion plugin `subagent-review-tier-calibration-for-overnight-pr-chains`)
+- Risk varies by task (some touch handlers, others are pure restyles) — you want to choose the review tier per PR (see "Decision rubric" below)
 
 The Phase A/B/C structure below still applies, but:
 - "PR1 / PR2" become "PR-of-task-N" — every task gets its own PR + review cycle, ending in a merge only where the start-of-run grant covers it
@@ -200,7 +202,7 @@ agent "you are in your own worktree" in prose does nothing — set `isolation:
 report, so two agents naming one directory is visible in seconds rather than after
 a commit lands on the wrong branch.
 
-For overnight throughput, calibrate review intensity **per-task** using the 3-tier rubric below (this generalizes the previous "two pragmatic deviations" version into a formal framework — see companion plugin `subagent-review-tier-calibration-for-overnight-pr-chains` for the standalone skill). Whichever tier a task lands in, the reviewer's findings must reach the actor intact — the rule immediately below holds at every tier.
+For overnight throughput, calibrate review intensity **per-task** using the 3-tier rubric below (this generalizes the previous "two pragmatic deviations" version into a formal framework; when not to tier, when to move a task up, and the checks after the chain are in [references/review-tiers.md](references/review-tiers.md)). Whichever tier a task lands in, the reviewer's findings must reach the actor intact — the rule immediately below holds at every tier.
 
 ### Never truncate a findings payload — the reviews happen, the fixes don't
 
@@ -244,6 +246,7 @@ Spec-compliance reviewer → fix loop → code-quality reviewer → fix loop →
 Use when:
 - Task touches a view handler / request-form consumer / session-state shape
 - Task deletes a route or decommissions a feature
+- Task migrates auth or workspace boundaries
 - Task introduces a new data contract (POST endpoint, schema, BQ field)
 - Task is the **FIRST** of the chain (catches plan-level misunderstanding) or **LAST** (final E2E verification)
 
@@ -295,7 +298,7 @@ Use when:
 Verification recipe:
 ```bash
 git fetch origin <branch-name> --quiet
-git diff origin/main origin/<branch-name> --stat | tail -10
+git diff origin/main...origin/<branch-name> --stat | tail -10   # three dots: what the PR proposes
 # project-specific markers — adapt per-codebase:
 git show origin/<branch-name>:path/to/template | grep -c "<existing-field-marker>"
 git show origin/<branch-name>:path/to/template | grep -c 'onclick="history.back()"'  # expect 0
@@ -339,6 +342,8 @@ happened, in a document about uncited copied figures.
 | Replaces existing template body, new tests, no view changes | 2 |
 | Pure CSS swap on existing template, no markup restructure | 3 |
 | Implementer self-reports DONE_WITH_CONCERNS | 2 (never 3) |
+| Migrates auth or workspace boundaries | 1 |
+| Implementer reports significant content drops | one tier up |
 | Finalization task (open PR, regen + push) | 3 (controller verifies inline) |
 | **First** PR of the chain | 1 (always) |
 | **Last** PR of the chain | 1 (always — final E2E) |
