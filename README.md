@@ -65,10 +65,18 @@ Then ask, for example:
 | `schedule-poll-orchestrator-pattern` | retired: [archive](archive/schedule-poll-orchestrator-pattern/SKILL.md) |
 | `observational-analysis-rigor` 1.4.0 (31 skills) | [its own repository](https://github.com/wan-huiyan/observational-analysis-rigor), 10 skills: [where each went](https://github.com/wan-huiyan/observational-analysis-rigor/blob/main/docs/moves.md). [Old copy](archive/observational-analysis-rigor/README.md) |
 
-**If you installed an old name:** run `/plugin marketplace update wan-huiyan-overnight-workflows` and start a new
-session. The two merged skills become `overnight-multi-issue-implementation`, and
-`observational-analysis-rigor` moves to 2.0.0. A retired one stays listed as disabled; remove it with
-`/plugin uninstall <name>@wan-huiyan-overnight-workflows`. Checked with Claude Code 2.1.339 on installs of the
+**If you installed an old name:** run these in a terminal, then start a new session.
+
+```bash
+claude plugin marketplace update wan-huiyan-overnight-workflows
+# only for the ones you already had; a new session alone leaves them at the old version
+claude plugin update overnight-multi-issue-implementation@wan-huiyan-overnight-workflows
+claude plugin update observational-analysis-rigor@wan-huiyan-overnight-workflows
+```
+
+If you had only one of the two merged skills, the new session installs `overnight-multi-issue-implementation` in its
+place. A retired one stays listed as disabled; remove it with
+`claude plugin uninstall <name>@wan-huiyan-overnight-workflows`. Checked with Claude Code 2.1.339 on installs of the
 previous release.
 
 ## Version history

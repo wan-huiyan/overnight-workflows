@@ -19,15 +19,8 @@ author: wan-huiyan + Claude Code
 version: 1.1.0
 ---
 
-> **Moved.** The `observational-analysis-rigor` plugin now lives in
+> **Retired 2026-12-24.** This is the old 1.4.0 copy, kept to read. The plugin now lives in
 > [wan-huiyan/observational-analysis-rigor](https://github.com/wan-huiyan/observational-analysis-rigor).
-> This copy keeps working but gets no further updates. To switch, run these in Claude Code, one at a time:
->
-> ```
-> /plugin marketplace add wan-huiyan/observational-analysis-rigor
-> /plugin install observational-analysis-rigor@wan-huiyan-observational-analysis-rigor
-> /plugin uninstall observational-analysis-rigor@wan-huiyan-overnight-workflows
-> ```
 
 # Observational analysis rigor — the validity gate
 

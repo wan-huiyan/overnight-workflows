@@ -43,8 +43,8 @@ git show origin/<branch-name>:path/to/template | awk '/{% block extra_css %}/,/{
 
 ## The run these rules came from
 
-A 14-task page redesign, 16 pull requests. No task got Tier 1, about 29% got Tier 2 and 71%
-Tier 3 (counting the final end-to-end sweep as Tier 1). One of 14 reviewed pull requests
-came back with changes requested. Two misses in hindsight: the first task was Tier 2 and
+A 14-task page redesign, 16 pull requests. Of the 14 tasks, none got a Tier 1 review, 4 got
+Tier 2 and 10 got Tier 3 (script checks only); a final end-to-end sweep came on top. One pull
+request came back with changes requested. Two misses in hindsight: the first task was Tier 2 and
 should have been Tier 1, and a task that removed many controls was checked by script only.
 The "first and last are Tier 1" and "content drops move up a tier" rules come from these.

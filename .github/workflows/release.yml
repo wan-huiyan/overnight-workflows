@@ -38,7 +38,7 @@ name: Release on version bump
 #    main re-attempts it, so a run lost to a token blip, a disabled workflow or a
 #    runner outage self-heals on the next commit.
 #
-# 2. The guard that caught it upstream DOES NOT EXIST HERE. validate_plugins.py's
+# 2. The guard that caught it upstream did not apply here when this was written. validate_plugins.py's
 #    VERSION drift guard only compares VERSION against a plugin's version in a
 #    SINGLE-plugin repo (see its rule 7). When this filter was removed the bundle
 #    shipped eight plugins, so a commit that bumped the manifests while leaving
