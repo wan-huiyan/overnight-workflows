@@ -16,8 +16,8 @@ description: |
   (in-session parent polling a subagent) — this is for scheduled-trigger
   orchestrators that need to survive session ends.
 author: Claude Code
-version: 1.0.1
-date: 2026-08-06
+version: 1.0.2
+date: 2026-12-24
 ---
 
 # Schedule-Poll Orchestrator Pattern
@@ -94,7 +94,6 @@ The orchestrator runs the following check on EVERY fire (not just the first):
 
 ```python
 import json, time
-from pathlib import Path
 
 status = json.load(open("state/status.json"))
 tracks = ["track_a", "track_b", "track_c", "track_d"]
@@ -103,10 +102,8 @@ done = all(p in ("complete", "tapped_out") for p in phases.values())
 elapsed_h = (time.time() - status["dispatch_epoch"]) / 3600
 
 # Log the poll outcome
-Path("state/orchestrator_poll_log.jsonl").write_text(
-    json.dumps({"ts": time.time(), "phases": phases, "elapsed_h": elapsed_h}) + "\n",
-    mode="a",
-)
+with open("state/orchestrator_poll_log.jsonl", "a") as log:  # "a" appends
+    log.write(json.dumps({"ts": time.time(), "phases": phases, "elapsed_h": elapsed_h}) + "\n")
 
 HARD_CEILING_HOURS = 14  # or whatever your max-patience is
 
@@ -122,8 +119,9 @@ else:
     # Force-proceed: tap-out any incomplete tracks, run anyway
     for t in tracks:
         if phases[t] not in ("complete", "tapped_out"):
-            status[t]["phase"] = "tapped_out"
-            status[t]["reason"] = "[TAPPED — wallclock ceiling hit]"
+            entry = status.setdefault(t, {})  # a track may never have written
+            entry["phase"] = "tapped_out"
+            entry["reason"] = "[TAPPED — wallclock ceiling hit]"
     json.dump(status, open("state/status.json", "w"))
     run_consolidation_and_pr()
 ```
@@ -218,6 +216,10 @@ v5 the client ah-ha insight run (2026-04-21):
 
 ## Version history
 
+- **v1.0.2** (2026-12-24) — Two crashes in the poll snippet are fixed. It passed
+  `mode="a"` to `Path.write_text`, which takes no such argument; the log is now
+  opened with `open(path, "a")`. At the hard ceiling, a track that had never
+  written its status raised `KeyError`.
 - **v1.0.1** (2026-08-06) — The three References entries above were markdown
   links to `~/.claude/skills/<name>/SKILL.md`. That path only exists when a
   skill was copied in by hand; a plugin install puts it under

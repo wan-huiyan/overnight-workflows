@@ -27,8 +27,8 @@
     {
       "name": "overnight-multi-issue-implementation",
       "source": "./plugins/overnight-multi-issue-implementation",
-      "description": "Overnight autonomous workflow that takes a cluster of related GitHub issues (typically a P1 review-panel finding set) and ships them to merged stacked PRs by morning. Builds on subagent-driven-development with overnight-specific discipline: stacked PRs (so PR2 doesn't wait on a human PR1-merge mid-night), pre-flight tracker-id audit (concurrent sessions on main steal IDs), final PR-level code review before proposing merge, review findings preserved as PR comments before squash. Sister to overnight-review-client-delivery and overnight-insight-discovery.",
-      "version": "1.5.0"
+      "description": "Overnight autonomous workflow that takes a cluster of related GitHub issues (typically a P1 review-panel finding set) and ships them to reviewed stacked PRs, ready to merge, by morning; it merges only what the user said it may merge at the start. Builds on subagent-driven-development with overnight-specific discipline: stacked PRs (so PR2 doesn't wait on a human PR1-merge mid-night), pre-flight tracker-id audit (concurrent sessions on main steal IDs), final PR-level code review before any merge, review findings preserved as PR comments before squash. Sister to overnight-review-client-delivery and overnight-insight-discovery.",
+      "version": "1.6.0"
     },
     {
       "name": "large-redesign-parallel-branch-collision-audit",
@@ -46,7 +46,7 @@
       "name": "schedule-poll-orchestrator-pattern",
       "source": "./plugins/schedule-poll-orchestrator-pattern",
       "description": "Fire-ASAP orchestrator pattern for multi-track autonomous overnight workflows on scheduled triggers — a self-rescheduling poll loop that consolidates the moment all tracks report complete, and survives a 12-20h session end. Companion safety pattern.",
-      "version": "1.0.1"
+      "version": "1.0.2"
     },
     {
       "name": "observational-analysis-rigor",
