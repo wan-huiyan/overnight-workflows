@@ -9,7 +9,7 @@ import time
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-POLL = ROOT / "plugins/schedule-poll-orchestrator-pattern/SKILL.md"
+POLL = ROOT / "archive/schedule-poll-orchestrator-pattern/SKILL.md"  # retired, still readable
 MULTI = ROOT / "plugins/overnight-multi-issue-implementation"
 TRACKS = ["track_a", "track_b", "track_c", "track_d"]
 STUBS = """

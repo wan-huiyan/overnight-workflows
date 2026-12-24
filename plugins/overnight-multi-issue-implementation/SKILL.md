@@ -1,23 +1,21 @@
 ---
 name: overnight-multi-issue-implementation
 description: |
-  Run an overnight autonomous workflow that takes a cluster of related GitHub issues (typically a P1
-  review-panel finding set) into reviewed, ready-to-merge PRs by morning. Merges only what you allowed at the
-  start. Use when: (1) the user wants 6-15 related
-  issues closed in one autonomous run, (2) the issues split naturally into two PRs (e.g., hardening + features,
-  or refactor + new-functionality), (3) the user is going to sleep and won't be available to merge PR1 between
-  phases, (4) each issue has clear acceptance criteria so each task can be implemented + tested + reviewed
-  independently, (5) the backlog is UNVALIDATED and needs Phase 0 first — stale-issue triage biased against
-  dismissal, owner cut-line ratification, rulings baked as issue comments, wave-ordered kickoff prompt.
-  Specializes `superpowers:subagent-driven-development` for the "issues -> stacked PRs by morning" problem
-  shape: PR2 is stacked on PR1's branch so it doesn't wait for a human PR1-merge mid-night. ALWAYS use this
-  skill when the user says "implement these issues overnight", "ship #N–#M autonomously", "wake up to merged
-  PRs", "two-PR overnight plan", "triage this backlog first", "some of these might be stale", "apply the
-  owner's rulings", or wants a stacked-PR autonomous run from an issue cluster. NOT for: synchronous single-PR
-  work (use plain `subagent-driven-development`), polishing an existing deliverable (use
-  `overnight-review-client-delivery`), or generating insights from data (use `overnight-insight-discovery`).
+  Run an overnight autonomous workflow that takes a cluster of related GitHub issues (typically a P1 review-panel
+  finding set) into reviewed, ready-to-merge PRs by morning. Merges only what you allowed at the start. Use when:
+  (1) 6-15 related issues should close in one run; (2) they split into two PRs (hardening + features); (3) the
+  user goes to sleep and PR2 stacks on PR1 so it doesn't wait for them to merge; (4) each issue has acceptance
+  criteria, to implement, test and review independently; (5) the backlog is UNVALIDATED and needs Phase 0 first:
+  stale-issue triage biased against dismissal, owner cut-line ratification, rulings as issue comments, wave-ordered
+  kickoff prompt; (6) a chain of 10+ PRs from a plan needs a review level per PR; (7) a reviewer comes back BLOCKED.
+  Specializes `superpowers:subagent-driven-development` for "issues -> stacked PRs by morning". ALWAYS use when
+  the user says "implement these issues overnight", "ship #N–#M autonomously", "wake up to merged PRs",
+  "two-PR overnight plan", "triage this backlog first", "some of these might be stale", "apply the owner's
+  rulings". NOT for synchronous single-PR work (use `subagent-driven-development`).
+  Also covers: overnight-review-panel-blocked-reviewer-reads-as-clean,
+  subagent-review-tier-calibration-for-overnight-pr-chains.
 author: wan-huiyan + Claude Code
-version: 1.6.0
+version: 1.7.0
 date: 2026-12-24
 ---
 
@@ -31,10 +29,6 @@ development` with overnight-specific discipline: stacked PRs (so PR2 doesn't
 wait on a human PR1-merge), pre-flight tracker-id audit (concurrent sessions
 on main steal your IDs), final PR-level code review (not just per-task), and
 review-finding preservation as PR comments before squash.
-
-Sister to `overnight-review-client-delivery` (polishes existing deliverables)
-and `overnight-insight-discovery` (generates insights from data). Different
-problem shape, same overnight-autonomous philosophy.
 
 Two real runs back this skill, and both are written up at the end. Passages
 below that say **"the observed run"** or "the observed night" all mean the
@@ -65,8 +59,7 @@ All of these conditions:
 
 NOT for:
 - Synchronous single-PR work → use plain `superpowers:subagent-driven-development`
-- Polishing an existing deliverable → use `overnight-review-client-delivery`
-- Generating insights from data → use `overnight-insight-discovery`
+- Polishing an existing deliverable, or finding insights in data → not this skill
 - One-shot experiments without merge intent → just iterate
 
 ## Phase 0: backlog triage + owner-ruling application (when issues are NOT pre-validated)
@@ -120,7 +113,7 @@ The default shape above is **issues → stacked PRs**. A related but distinct sh
 When to use this variant instead:
 - You have a written plan with ≥10 well-scoped tasks (e.g., page-by-page redesign, route-by-route migration, file-by-file refactor)
 - Tasks are file-disjoint enough that sequential merge to main doesn't cause mid-chain conflicts
-- Risk varies by task (some touch handlers, others are pure restyles) — you want per-PR review-tier calibration (see companion plugin `subagent-review-tier-calibration-for-overnight-pr-chains`)
+- Risk varies by task (some touch handlers, others are pure restyles) — you want to choose the review tier per PR (see "Decision rubric" below)
 
 The Phase A/B/C structure below still applies, but:
 - "PR1 / PR2" become "PR-of-task-N" — every task gets its own PR + review cycle, ending in a merge only where the start-of-run grant covers it
@@ -174,6 +167,16 @@ digraph overnight {
 Per task: **implementer subagent → spec-compliance reviewer → code-quality
 reviewer → mark complete**. Standard `subagent-driven-development` protocol.
 
+**A reviewer that could not read the code has not passed it.** Many read-only reviewer
+subagents have no `Bash`, so they cannot run `gh pr diff` or check out a branch. They return
+BLOCKED ("I have no shell/gh/git tool", "the PR sources are not in the working tree"), or
+quietly review `main`, and in an unattended run that reads as "no findings". So before any
+review of work that is not checked out where the reviewer will look: the controller adds a
+worktree per branch, writes each diff to a file (`git diff <base>...<branch>`, **three
+dots**, non-empty), and hands the reviewer those two paths. In the morning **BLOCKED is not
+clean**: send that reviewer again. Exact commands, guards and prompt text:
+[references/reviewer-inputs.md](references/reviewer-inputs.md).
+
 **Parallel implementers — keep git in the controller.** When you fan implementers
 out across file-disjoint PRs *concurrently* (the plan-driven variant), have each
 agent **edit + run tests only, in its own isolated worktree — no git commands**;
@@ -193,7 +196,7 @@ agent "you are in your own worktree" in prose does nothing — set `isolation:
 report, so two agents naming one directory is visible in seconds rather than after
 a commit lands on the wrong branch.
 
-For overnight throughput, calibrate review intensity **per-task** using the 3-tier rubric below (this generalizes the previous "two pragmatic deviations" version into a formal framework — see companion plugin `subagent-review-tier-calibration-for-overnight-pr-chains` for the standalone skill). Whichever tier a task lands in, the reviewer's findings must reach the actor intact — the rule immediately below holds at every tier.
+For overnight throughput, calibrate review intensity **per-task** using the 3-tier rubric below (this generalizes the previous "two pragmatic deviations" version into a formal framework; when not to tier, when to move a task up, and the checks after the chain are in [references/review-tiers.md](references/review-tiers.md)). Whichever tier a task lands in, the reviewer's findings must reach the actor intact — the rule immediately below holds at every tier.
 
 ### Never truncate a findings payload — the reviews happen, the fixes don't
 
@@ -221,7 +224,7 @@ looked wrong.
   orchestrator's own view was truncated. Parse it and diff against what was acted on.
 
 Same family as a green suite that executed zero tests: the machinery reports success over an empty
-set. See sister skill `overnight-review-panel-blocked-reviewer-reads-as-clean` — that one is a
+set. See "A reviewer that could not read the code has not passed it" above — that one is a
 reviewer that could not see; this one is a reviewer that saw and could not be heard.
 
 ### Tier 1 — Full two-stage (strict `subagent-driven-development`)
@@ -237,6 +240,7 @@ Spec-compliance reviewer → fix loop → code-quality reviewer → fix loop →
 Use when:
 - Task touches a view handler / request-form consumer / session-state shape
 - Task deletes a route or decommissions a feature
+- Task migrates auth or workspace boundaries
 - Task introduces a new data contract (POST endpoint, schema, BQ field)
 - Task is the **FIRST** of the chain (catches plan-level misunderstanding) or **LAST** (final E2E verification)
 
@@ -288,7 +292,7 @@ Use when:
 Verification recipe:
 ```bash
 git fetch origin <branch-name> --quiet
-git diff origin/main origin/<branch-name> --stat | tail -10
+git diff origin/main...origin/<branch-name> --stat | tail -10   # three dots: what the PR proposes
 # project-specific markers — adapt per-codebase:
 git show origin/<branch-name>:path/to/template | grep -c "<existing-field-marker>"
 git show origin/<branch-name>:path/to/template | grep -c 'onclick="history.back()"'  # expect 0
@@ -332,6 +336,8 @@ happened, in a document about uncited copied figures.
 | Replaces existing template body, new tests, no view changes | 2 |
 | Pure CSS swap on existing template, no markup restructure | 3 |
 | Implementer self-reports DONE_WITH_CONCERNS | 2 (never 3) |
+| Migrates auth or workspace boundaries | 1 |
+| Implementer reports significant content drops | one tier up |
 | Finalization task (open PR, regen + push) | 3 (controller verifies inline) |
 | **First** PR of the chain | 1 (always) |
 | **Last** PR of the chain | 1 (always — final E2E) |
@@ -397,7 +403,7 @@ For each collision-risk branch, surface a 3-way decision to the user BEFORE plan
 
 The user owns this decision. Don't decide unilaterally — the cost asymmetry is large (10 min of audit pre-flight vs. hours of careful manual conflict resolution post-redesign).
 
-For the full pattern, decision rubric, and worked example, see the companion skill `large-redesign-parallel-branch-collision-audit` (plugin in this bundle). It covers the branch-level case only — the third kind below is outside its reach by construction, because there is no branch to diff.
+For the full pattern, decision rubric, and worked example, see the companion skill `large-redesign-parallel-branch-collision-audit` in [agent-traffic-control](https://github.com/wan-huiyan/agent-traffic-control) (or `check-a-stale-branch-is-not-undoing-newer-main-work` there, which takes it in). It covers the branch-level case only — the third kind below is outside its reach by construction, because there is no branch to diff.
 
 **A third kind of collision, and neither pre-flight audit can see it: the same PIECE OF WORK, in two
 places, under two names.** A live session was building a box-to-region join inside its own analysis
@@ -629,6 +635,34 @@ Neither grant is implied by the instruction to *implement* — Phase C step 4 an
 below hold that line; what this section adds is that the two grants are also independent of each
 other.
 
+### Ask what each step does when it refuses, and who would notice
+
+A red failure stops the run and names itself. A step that quietly refuses does not: the run carries on around it and
+everything stays green.
+
+In one run, the step that opened each pull request rebuilt its input data first. A bad input made that rebuild throw, the
+error was caught, and the step returned "refused": no pull request, no failing check, no alert. Every round had to go
+through that step, so 84 finished items sat behind it.
+
+- **At plan time, write down for each step** what it does when it refuses, what file or message that leaves, and who
+  reads it. A refusal that leaves nothing cannot be found by watching the steps that work.
+- **Make a refusal as loud as a failure.** A caught error must also write a record that the morning summary reads. An
+  empty output where a result was expected is an error.
+- **Do work that can throw before the last step,** not inside it. If one step is the only exit for every round, give it
+  its own alarm.
+
+To check it, plant a bad input, run it, and confirm that somebody would have seen the refusal.
+
+### Say in every brief that finding nothing is a complete result
+
+An agent sent to find something will find something. Unless it is told that it may come back empty, it offers the weakest
+candidate it can defend, and a review round goes on retiring it. Put this in the brief:
+
+> **A null result is a complete result.** If there is nothing here, or this is not worth doing, say so and show the
+> measurement that proves it.
+
+Ask for the measurement: "nothing found" without one is not a result.
+
 ## Phase C: morning hand-off discipline
 
 Before handing over, and before any merge:
@@ -819,14 +853,10 @@ By morning the user should have:
   feeds into Phase A/B.
 - `superpowers:brainstorming` — produces the design doc that feeds into
   the implementation plan.
-- `overnight-review-client-delivery` — sister overnight pattern for
-  polishing an existing deliverable.
-- `overnight-insight-discovery` — sister overnight pattern for surfacing
-  ah-ha findings from data.
-- `overnight-review-panel-blocked-reviewer-reads-as-clean` — the other half
-  of the review-integrity pair: a reviewer that could not see the code reads
-  as a clean one (this skill's "never truncate a findings payload" covers the
-  reviewer that saw and could not be heard).
+- [references/reviewer-inputs.md](references/reviewer-inputs.md) — a reviewer
+  that could not see the code reads as a clean one (this skill's "never
+  truncate a findings payload" covers the reviewer that saw and could not be
+  heard).
 - `gh-pr-merge-worktree-checkout-trap` — handles the "merge succeeded
   but local cleanup failed" gotcha.
 - `stacked-pr-base-branch-deletion-auto-closes-dependent` — handles the

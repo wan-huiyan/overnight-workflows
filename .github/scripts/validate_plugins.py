@@ -5,6 +5,10 @@ Checks (stdlib only, no external deps):
   1. .claude-plugin/marketplace.json parses and has name / owner / plugins[].
   2. Every marketplace plugin `source` dir exists and is registered exactly once.
   3. Every plugin dir on disk is registered in marketplace.json (no orphans).
+     A plugin that lives in another repo (`source: git-subdir`) names its `url`
+     and `path`, sets no `version`, and keeps no copy under plugins/. Checks 4
+     to 6 are for that repo to run. Each `renames` entry moves a name that is no
+     longer listed to one that is, or to null.
   4. Every plugin has a .claude-plugin/plugin.json that parses, with name == dir basename,
      and that name matches the marketplace entry.
   5. Every plugin exposes a skill: either plugins/<name>/SKILL.md, or a nested
@@ -71,14 +75,26 @@ def main():
             err(f"marketplace.json missing top-level `{key}`")
     plugins = mkt.get("plugins", [])
     registered = {}
+    external = set()
     for p in plugins:
         name, source = p.get("name"), p.get("source", "")
         if not name or not source:
             err(f"marketplace plugin entry missing name/source: {p}")
             continue
-        if name in registered:
+        if name in registered or name in external:
             err(f"plugin `{name}` registered more than once in marketplace.json")
-        registered[name] = source.lstrip("./")
+        if isinstance(source, dict):
+            external.add(name)
+            check_external(name, p, source)
+        else:
+            registered[name] = source.lstrip("./")
+
+    listed = set(registered) | external
+    for old, new in mkt.get("renames", {}).items():
+        if old in listed:
+            err(f"renames `{old}`: that name is still listed")
+        if new is not None and new not in listed:
+            err(f"renames `{old}` to `{new}`, which is not listed")
 
     plugins_dir = os.path.join(ROOT, "plugins")
     on_disk = set()
@@ -139,6 +155,20 @@ def main():
             if pjd and pjd.get("version") and pjd["version"] != version:
                 err(f"VERSION ({version}) != single plugin version ({pjd['version']})")
     return finish()
+
+
+def check_external(name, entry, source):
+    """A plugin fetched from another repo at install time."""
+    if source.get("source") != "git-subdir":
+        err(f"plugin `{name}`: unsupported source type `{source.get('source')}`")
+    for key in ("url", "path"):
+        if not source.get(key):
+            err(f"plugin `{name}`: source is missing `{key}`")
+    if "version" in entry:
+        err(f"plugin `{name}`: remove `version` from the entry; "
+            "its own plugin.json sets it and a second copy drifts")
+    if os.path.isdir(os.path.join(ROOT, "plugins", name)):
+        err(f"plugins/{name} is a copy of a plugin that installs from another repo")
 
 
 def check_skill(skill_md):

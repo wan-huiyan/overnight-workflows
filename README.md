@@ -1,181 +1,87 @@
 # Overnight Workflows
 
-> **Moved.** The `observational-analysis-rigor` plugin now lives in
-> [wan-huiyan/observational-analysis-rigor](https://github.com/wan-huiyan/observational-analysis-rigor).
-> This copy keeps working but gets no further updates. To switch, run these in Claude Code, one at a time:
->
-> ```
-> /plugin marketplace add wan-huiyan/observational-analysis-rigor
-> /plugin install observational-analysis-rigor@wan-huiyan-observational-analysis-rigor
-> /plugin uninstall observational-analysis-rigor@wan-huiyan-overnight-workflows
-> ```
->
-> The overnight workflow plugins below stay here.
+**This repository is one [Claude Code](https://claude.com/claude-code) skill and one link.**
 
-Sister [Claude Code](https://claude.com/claude-code) plugins for running **autonomous overnight work sessions** that land a polished deliverable, an insight brief, or a stack of reviewed PRs on your desk by morning, with multi-agent review panels baked in to catch factual errors before they reach the client.
+- [`overnight-multi-issue-implementation`](plugins/overnight-multi-issue-implementation/SKILL.md) takes a cluster of
+  related GitHub issues and has reviewed pull requests waiting by morning. It merges only what you said it may
+  merge at the start.
+- [`observational-analysis-rigor`](https://github.com/wan-huiyan/observational-analysis-rigor), checks for findings
+  from data nobody randomised, lives in its own repository. This marketplace installs it from there.
 
-[![license](https://img.shields.io/github/license/wan-huiyan/overnight-workflows)](LICENSE)
-[![last commit](https://img.shields.io/github/last-commit/wan-huiyan/overnight-workflows)](https://github.com/wan-huiyan/overnight-workflows/commits)
-[![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-orange)](https://claude.com/claude-code)
+[![license](https://img.shields.io/github/license/wan-huiyan/overnight-workflows)](LICENSE) [![last commit](https://img.shields.io/github/last-commit/wan-huiyan/overnight-workflows)](https://github.com/wan-huiyan/overnight-workflows/commits)
 
-## Workflow plugins
+## What the overnight skill holds you to
 
-| Plugin | When to use |
-|---|---|
-| [**overnight-review-client-delivery**](plugins/overnight-review-client-delivery/) | You already have a client deliverable (slide deck, report, HTML, memo) that needs polishing + quality-gating before a morning hand-off. Runs Phase A (content work) + Phase B (8-agent review panel in parallel) + Phase C (morning synthesis). |
-| [**overnight-insight-discovery**](plugins/overnight-insight-discovery/) | You want to *generate* a client-facing insight brief from scratch — surfacing funnel leaks and surprise patterns from data. Runs two parallel tracks (B = LLM-autonomous creative exploration + C = hybrid deterministic-with-narration), consolidates, and reviews. Gated by BOTH a **novelty** check (not a known feature restated) and an **analytical validity** check (`references/observational_analysis_rigor.md` — composition / leak / anchor-timing / marker-vs-lever) so a surprising-but-wrong finding can't ship. |
-| [**overnight-multi-issue-implementation**](plugins/overnight-multi-issue-implementation/) | You have a cluster of 6–15 related GitHub issues (typically a P1 review-panel finding set) and want them implemented + reviewed + opened as stacked PRs by morning. Runs Phase A (PR1 tasks via subagent-driven-development) + Phase B (PR2 tasks stacked on PR1) + Phase C (PR-level code review + morning hand-off). Also covers the **plan-driven variant** (independent PRs from a written plan rather than stacked PRs from issues), **Phase 0** (stale-backlog triage + owner-ruling application, for issue clusters that aren't pre-validated), and the multi-session discipline a long run needs: never truncating a findings payload, claiming intent on a shared in-repo board so a parallel agent session doesn't duplicate your work, amending a running orchestration through a file on disk rather than the script, and an explicit line on what the run may and may not decide on its own. |
+- **One merge rule.** The run ends with pull requests ready to merge. No answer at the start means no merging.
+- **A reviewer that could not read the code has not passed it.** Read-only reviewer agents often have no `Bash`
+  and come back BLOCKED. The run hands them a worktree and a diff file, and counts BLOCKED as not reviewed.
+  [Commands](plugins/overnight-multi-issue-implementation/references/reviewer-inputs.md).
+- **Review effort per pull request.** Three levels, with a table of which change gets which.
+  [The rest of the rules](plugins/overnight-multi-issue-implementation/references/review-tiers.md).
+- **Check what your own branch deletes** before merging it, and check after someone else merges that your change
+  is still there.
 
-## Companion safety patterns
+The checks in `tests/` run the skill's diff commands on a scratch repository (`python3 -m unittest discover -s tests`).
+They do not show that a night run with the skill ends better than one without it: that has not been measured.
 
-Cross-cutting skills that strengthen any overnight workflow. Installable independently or as part of the bundle.
+## Install
 
-| Plugin | When to use |
-|---|---|
-| [**large-redesign-parallel-branch-collision-audit**](plugins/large-redesign-parallel-branch-collision-audit/) | Pre-flight audit BEFORE starting a multi-PR redesign that rewrites shared files. Catches the failure mode where a long-running parallel feature branch (client-variant, staging, whitelabel) has unmerged commits touching the same files the redesign is about to rewrite — so they end up stranded with head-on conflicts that can't be cleanly cherry-picked. Adjacent to but distinct from the tracker-id audit in `overnight-multi-issue-implementation`. |
-| [**subagent-review-tier-calibration-for-overnight-pr-chains**](plugins/subagent-review-tier-calibration-for-overnight-pr-chains/) | Calibrate review intensity per-PR (Tier 1 two-stage / Tier 2 combined single-agent / Tier 3 bash-only verification) in long overnight chains (10+ PRs). Specializes `superpowers:subagent-driven-development`'s review step with a decision rubric + concrete bash-verification recipe for low-risk visual-restyle PRs. |
-| [**overnight-review-panel-blocked-reviewer-reads-as-clean**](plugins/overnight-review-panel-blocked-reviewer-reads-as-clean/) | Harden the review panel against a silent tool gap: code-review subagents often have **no `Bash`**, so when told to `gh pr diff`/checkout a PR they return a BLOCKED report (or review `main`, which predates the PR) — and in an unattended run a BLOCKED reviewer reads as a CLEAN one. Fix: pre-generate per-base diffs + materialize worktrees + hand explicit paths, and treat BLOCKED as not-clean. (Overnight specialization of the general `code-reviewer-subagent-no-bash-blocked-on-pr-diff`.) |
-| [**schedule-poll-orchestrator-pattern**](plugins/schedule-poll-orchestrator-pattern/) | Fire-ASAP orchestration for multi-track overnight runs dispatched via scheduled triggers (RemoteTrigger / CronCreate). Replaces a fixed `t+Nh` consolidation timer with a self-rescheduling poll loop that consolidates the moment all parallel tracks report `phase: complete`, and lets a scheduled successor survive a 12–20h session end. Distinct from in-session `successor-handoff`. |
+In Claude Code, as separate commands:
 
-The workflow plugins share the same phase structure, locked-file escape hatch, branch hygiene, and file-first discipline — use them as a set, in pairs, or individually. The companion safety patterns layer on top of any of the workflow plugins (or on standalone `subagent-driven-development` runs). For the orchestrator-takeover boundary when a track's subagent is blocked waiting on external state (CI / Cloud Build / a `gcloud` poll), see [`subagent-external-wait-orchestrator-takeover`](https://github.com/wan-huiyan/agent-traffic-control) in `agent-traffic-control`.
-
-## Analysis toolkit
-
-A standalone methodology bundle — not an overnight workflow, but the analytical backbone the insight-discovery workflow leans on. Installable independently.
-
-| Plugin | When to use |
-|---|---|
-| [**observational-analysis-rigor**](plugins/observational-analysis-rigor/) | The validity gate for any finding from **observational** data (no randomization). A flagship 9-step protocol skill + 30 focused deep-dive skills covering leak-free point-in-time cohorts, composition/Simpson decomposition, event-anchor timing inversion, marker-vs-lever discipline, coverage-limited-join bias, provenance/re-derivation, and de-stale delivery to every rendered surface. Catches the *surprising-but-wrong* finding — a composition artifact, a leak, an anchor-timing inversion, or an intent marker sold as a lever. Backs `overnight-insight-discovery`'s analytical validity gate; usable in any analysis. |
-
-## Why use these
-
-Overnight autonomous runs are seductive but brittle. The typical failure modes:
-
-- **Hallucinated conclusions.** The model "finds" patterns that are restatements of known features, or narrates trivial tautologies as surprising.
-- **Factual errors ship to the client.** A single reviewer (you, sleep-deprived in the morning) misses a wrong BSTS CI, a decomposition table with inverted signs, a mislabelled cohort.
-- **Stale content dressed as fresh.** Author adds an "archive banner" at the top + updates the headline, leaves the body with old numbers — readers can't tell which parts are current.
-- **Context-window blowup.** A 6-hour autonomous run fills the model's window; the session compresses lossy, then drifts.
-- **Parallel session commit-dropping.** Two agents on the same branch silently rebase each other's commits into oblivion.
-
-These plugins encode the hard-won patterns that fix each of these — extracted from real overnight runs that caught real P0 errors before they reached real clients.
-
-## Core patterns (shared across both plugins)
-
-### 1. Multi-agent review panel
-
-Neither plugin trusts the author (or the track) to self-review. A panel of 4–8 specialized reviewers runs on the deliverable — data-scientist, data-analyst, scientific-critical-thinker, client-trust-evaluator, compliance-auditor, qa-expert. A Supreme Judge arbitrates. Dependency: [`agent-review-panel`](https://github.com/wan-huiyan/agent-review-panel).
-
-**But verify every reviewer actually saw what it reviewed.** Many review/search subagents (`feature-dev:code-reviewer`, `voltagent-*`, `Explore`) ship **without a `Bash` tool**, so a reviewer told to `gh pr diff`/checkout a PR returns a **BLOCKED** report — or silently reviews the current checkout (often `main`, which predates the work) instead. In an unattended overnight run, **a BLOCKED reviewer reads as a CLEAN one**, and the bug it never looked at ships by morning. Pre-generate per-base diffs to files + materialize PR branches as worktrees + hand each reviewer explicit paths, and in the morning synthesis treat **BLOCKED as not-clean** (re-dispatch before counting the vote). See [`overnight-review-panel-blocked-reviewer-reads-as-clean`](plugins/overnight-review-panel-blocked-reviewer-reads-as-clean/).
-
-> **Standing convention — review every non-trivial PR with the panel before merge.** Distinct from the *deliverable* panel above (Phase B audits a doc/deck): before squash-merging any **non-trivial code PR**, run the [`roundtable:agent-review-panel`](https://github.com/wan-huiyan/agent-review-panel) skill with **all panel agents set to `model: opus`** (the skill's enforced default) instead of (or in addition to) a single code-reviewer agent — multiple independent opus reviewers catch what one reviewer misses, gating client-facing / substantive changes. Fold/triage findings, fix, re-run if needed, THEN squash-merge (in an unattended run, only if the user allowed that merge at the start). **Trivial / docs-only PRs may skip the full panel** (same non-trivial threshold). This `roundtable:`-invoked panel is the same `agent-review-panel` dependency named in §1 + [Dependencies](#dependencies). (Origin: a propensity-modelling project, 2026-06-02.)
-
-### 2. Locked-file escape hatch
-
-Client-facing files are LOCKED by default. Modifying one requires **four conditions**: explicit prompt authorization, independent verification (BQ query OR second reviewer confirming), surgical-only edit, and prominent documentation in the morning summary. Without all four, flag as "REQUIRES USER DECISION."
-
-### 3. File-first successor handoff
-
-The parent orchestrator never loads working data — reads only small status files. Each track writes state to `state/status.json`, `state/planning_board.md`, `state/findings/*.md`. When context pressure rises, parent dispatches a fresh successor subagent that reads state files and continues. Max 3 hops per track.
-
-### 4. Archive-and-regenerate (not banner-and-partial-update)
-
-When refreshing stale content, never add an archive banner + update headlines in place. Archive the prior version (`name_context.html`) as a snapshot, then regenerate the active version from the current source of truth. Keeps readers oriented; passes the "would you stake your reputation on this" test.
-
-### 5. Aggressive cost cap
-
-`£0 Cloud Run + £0 Cloud Build + 5 TB BQ read` is the recommended envelope. Validated: entire overnight runs complete within this for most client-delivery and insight-discovery sessions. A `bq_budget.py` wrapper (shipped with `overnight-insight-discovery`) dry-runs every query, logs to JSONL, aborts on soft-cap hit.
-
-### 6. Unique branch names per parallel agent
-
-**Critical gotcha:** parallel Claude sessions on the same repo can silently drop each other's commits via rebase. Use `feature/session-NN-claude-A` vs `feature/session-NN-claude-B`. Push immediately after every commit. Treat `git reflog` as the safety net.
-
-## Installation
-
-```bash
-# Add the marketplace
+```
 /plugin marketplace add wan-huiyan/overnight-workflows
-
-# Install one or more plugins
-/plugin install overnight-review-client-delivery@wan-huiyan-overnight-workflows
-/plugin install overnight-insight-discovery@wan-huiyan-overnight-workflows
 /plugin install overnight-multi-issue-implementation@wan-huiyan-overnight-workflows
 ```
 
-Or clone directly:
+The analysis checks, if you want them too:
+
+```
+/plugin install observational-analysis-rigor@wan-huiyan-overnight-workflows
+```
+
+Without plugins:
 
 ```bash
 git clone --depth 1 https://github.com/wan-huiyan/overnight-workflows.git /tmp/overnight-workflows
-mkdir -p ~/.claude/skills && cp -R /tmp/overnight-workflows/plugins/overnight-insight-discovery ~/.claude/skills/overnight-insight-discovery
-mkdir -p ~/.claude/skills && cp -R /tmp/overnight-workflows/plugins/overnight-review-client-delivery ~/.claude/skills/overnight-review-client-delivery
 mkdir -p ~/.claude/skills && cp -R /tmp/overnight-workflows/plugins/overnight-multi-issue-implementation ~/.claude/skills/overnight-multi-issue-implementation
 ```
 
-## Dependencies
+It builds on `superpowers:subagent-driven-development`. For the larger pull requests it asks for
+[agent-review-panel](https://github.com/wan-huiyan/agent-review-panel).
 
-Both plugins integrate tightly with:
+Then ask, for example:
 
-- **[agent-review-panel](https://github.com/wan-huiyan/agent-review-panel)** — REQUIRED. 16-phase review protocol with Supreme Judge + HTML dashboard.
-- **[plan-review-integrator](https://github.com/wan-huiyan/agent-review-panel/tree/main/skills/plan-review-integrator)** (comes with agent-review-panel) — Applies review findings to plans/briefs with rollback on coherence break.
-- `planning-with-files` — File-first discipline that makes successor handoff possible.
-- `claudeception` — Post-run knowledge capture into updated skill versions.
+> "Implement issues #437 to #442 overnight as two stacked PRs. You may merge both once their review is clean."
 
-## Quick start
+## Where the old skills went
 
-**Polish a client deliverable overnight** (existing doc/deck):
+| Old name | Now |
+|---|---|
+| `overnight-review-panel-blocked-reviewer-reads-as-clean` | inside `overnight-multi-issue-implementation`: [reviewer-inputs.md](plugins/overnight-multi-issue-implementation/references/reviewer-inputs.md) |
+| `subagent-review-tier-calibration-for-overnight-pr-chains` | inside `overnight-multi-issue-implementation`: "Decision rubric", and [review-tiers.md](plugins/overnight-multi-issue-implementation/references/review-tiers.md) |
+| `large-redesign-parallel-branch-collision-audit` | [agent-traffic-control](https://github.com/wan-huiyan/agent-traffic-control), under that name or inside `check-a-stale-branch-is-not-undoing-newer-main-work`. [Old copy](archive/large-redesign-parallel-branch-collision-audit/SKILL.md) |
+| `overnight-insight-discovery` | retired: [archive](archive/overnight-insight-discovery/SKILL.md) |
+| `overnight-review-client-delivery` | retired: [archive](archive/overnight-review-client-delivery/SKILL.md) |
+| `schedule-poll-orchestrator-pattern` | retired: [archive](archive/schedule-poll-orchestrator-pattern/SKILL.md) |
+| `observational-analysis-rigor` 1.4.0 (31 skills) | [its own repository](https://github.com/wan-huiyan/observational-analysis-rigor), 10 skills: [where each went](https://github.com/wan-huiyan/observational-analysis-rigor/blob/main/docs/moves.md). [Old copy](archive/observational-analysis-rigor/README.md) |
 
-> "Run overnight-review-client-delivery on the Q4 marketing campaign report. The deliverable lives at `deliverables/campaign_impact.html`. Canonical numbers are in `scoping/expected_metrics.md`. Locked files: the three HTMLs going to the client tomorrow. Cap: £0 cloud spend, use BQ queries only."
+**If you installed an old name:** run these in a terminal, then start a new session.
 
-**Discover ah-ha insights overnight** (generate from data):
-
-> "Run overnight-insight-discovery on Q4 e-commerce data. Target: 2 funnel leaks + 2 surprise patterns for the exec brief on Monday. Fall campaign scope. Cap: 5 TB BQ, 8 hr wall-clock. Client = retail ops team."
-
-**Implement an issue cluster overnight** (issues → stacked PRs):
-
-> "Run overnight-multi-issue-implementation on issues #437–#442 in the-project-repo. Two-PR shape: hardening (#438–#441) + knowledge-gap (#437, #442). Brainstorm + plan first, then subagent-driven execution, code-review subagent before merge. You may merge both PRs once their review is clean. I'm asleep: wake up to merged PRs and follow-up issues filed."
-
-All three plugins will ask for scoping details (target date, known-knowns table, canonical numbers, panel personas, issue cluster, PR shape) before kicking off. Morning output: a PR with the deliverable, a morning summary flagging anything that needs your attention first, and a review-panel HTML dashboard.
-
-## What you get by morning
-
-- The finished deliverable (Markdown + HTML, client-ready)
-- A `morning_summary.md` that flags the ONE thing to look at first (P0 fixes to locked files, capped loops, unresolved P1s)
-- A review-panel HTML dashboard with per-round scores and persona-by-persona verdicts
-- A PR to `main` with a **DO NOT MERGE** banner (you eyeball first)
-- A `workflow_learnings.md` capturing concrete recommendations for the next run
-- Full traceability: every commit per phase, every BQ query, every finding that DIDN'T make the brief (and why)
-
-## Limitations
-
-- These plugins are structured for **8 hour overnight windows**. Sub-hour sessions are overkill; multi-day projects need further decomposition.
-- They assume a BigQuery-style data warehouse with read access + at least one scratch dataset. Snowflake / Redshift / Postgres will work but the budget wrapper and SHAP compute scripts need adaptation.
-- Neither plugin can execute trades, move money, push to production, or run migrations — all side-effecting actions require explicit human authorization.
-- `overnight-insight-discovery` requires a pre-populated cohort known-knowns table (~30 cells × top-20 features each). Without it, the novelty gate has nothing to enforce.
-
-## How they compose
-
-```
-overnight-insight-discovery        →  generates the brief from scratch
-                                   ↓
-overnight-review-client-delivery   →  polishes a known-good brief into client-shape
-
-overnight-multi-issue-implementation  →  ships a cluster of issues to stacked PRs
-                                       (independent track — engineering, not deliverables)
+```bash
+claude plugin marketplace update wan-huiyan-overnight-workflows
+# only for the ones you already had; a new session alone leaves them at the old version
+claude plugin update overnight-multi-issue-implementation@wan-huiyan-overnight-workflows
+claude plugin update observational-analysis-rigor@wan-huiyan-overnight-workflows
 ```
 
-For new insight work, start with `overnight-insight-discovery`. For existing deliverables that just need polish + QA, go straight to `overnight-review-client-delivery`. For an engineering issue cluster (typically a P1 review-panel finding set), use `overnight-multi-issue-implementation`. The first two chain naturally; the third runs as an independent track.
-
-## Related repos
-
-For **synchronous** end-to-end audit of a live data dashboard (one ~30–45 min round of parallel cluster agents — different shape from the autonomous overnight runs in this repo), see [`wan-huiyan/dashboard-audit-toolkit`](https://github.com/wan-huiyan/dashboard-audit-toolkit). It bundles four sister skills: a parallel-cluster-agents methodology spine, the most common fix-shape produced by the audit, single-metric depth audit, and the GitHub squash-merge gotcha when shipping the fixes.
-
-For a **per-instance ML explainability** fix-shape — SHAP waterfall charts in production dashboards where a post-hoc calibrator (isotonic regression, Platt scaling) sits between the raw model and the displayed score — see [`wan-huiyan/shap-waterfall-calibrator-skill`](https://github.com/wan-huiyan/shap-waterfall-calibrator-skill). The "rescale to fit the chip" anti-pattern, the negative-scale-guard workaround that trades one bug for another, and the correct fix (apply the calibrator point-by-point to the cumulative-probability path so every bar lives in calibrated space).
-
-## Origin
-
-All three plugins encode patterns from real overnight runs. `overnight-review-client-delivery` was validated on a causal-impact project; `overnight-insight-discovery` was extracted from a propensity-modelling project; `overnight-multi-issue-implementation` was extracted from a 12-task chatbox-hardening + knowledge-gap session on the same propensity-modelling project (2026-05-08, issues #437–#442 → 2 stacked PRs merged by morning + 5 follow-ups filed). The patterns are generalized for any project that needs autonomous overnight work with quality gates.
+If you had only one of the two merged skills, the new session installs `overnight-multi-issue-implementation` in its
+place. A retired one stays listed as disabled; remove it with
+`claude plugin uninstall <name>@wan-huiyan-overnight-workflows`. Checked with Claude Code 2.1.339 on installs of the
+previous release.
 
 ## Version history
 
+- **2026-12-24** — bundle and `overnight-multi-issue-implementation` → **v1.7.0**. The blocked-reviewer and review-tier skills are merged into it. `overnight-insight-discovery`, `overnight-review-client-delivery`, `schedule-poll-orchestrator-pattern` and the redesign collision audit left the marketplace for `archive/`. `observational-analysis-rigor` now installs from its own repository (2.0.0 or later). New in the skill: ask what each step does when it refuses, and tell every agent that finding nothing is a complete result. Fixed on the way: the reviewer-diff commands exit non-zero on an empty diff, and the script-only review tier compares with three dots.
 - **2026-12-24** — `overnight-multi-issue-implementation` → **v1.6.0** and `schedule-poll-orchestrator-pattern` → **v1.0.2** (bundle `VERSION` → 1.6.0). One merge rule: the run ends with reviewed pull requests, ready to merge, and merges only what the user said it may merge at the start. The old text both allowed auto-merge and required asking again. The poll snippet no longer crashes on `write_text(mode="a")`, or at the hard ceiling when a track never wrote its status.
 - **2026-12-23** — `overnight-insight-discovery` → **v1.9.1** and `subagent-review-tier-calibration-for-overnight-pr-chains` → **v1.0.1** (bundle `VERSION` → 1.5.1): the manifests had fallen behind each `SKILL.md`, so existing installs were not offered the newer text. They match again.
 - **2026-12-23** — `observational-analysis-rigor` → **v1.4.0** (both manifests + bundle `VERSION` → 1.5.0): last update of this copy. The plugin moved to [its own repo](https://github.com/wan-huiyan/observational-analysis-rigor). The 31 skills keep their names here and get that repo's corrected text. `data-provenance-verifier` keeps certificate checks on and never replaces or overwrites a data file.
@@ -191,18 +97,4 @@ All three plugins encode patterns from real overnight runs. `overnight-review-cl
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
-## Contributing
-
-Patches welcome. The shape of both plugins is still settling — if you run them in production and learn something the skills didn't catch, please open an issue or PR against the relevant `SKILL.md` or reference doc.
-
-Common contribution targets:
-- Additional panel personas for specific domains (medical, financial, legal)
-- New yield classes for the adaptive tuning loop (insight-discovery only)
-- Platform-specific adaptations of `bq_budget.py` (Snowflake, Redshift, Databricks)
-- Alternative HTML renderers (beyond markdown2)
-
----
-
-🤖 Patterns co-developed with Claude Code. All examples in the skills use synthetic data; no client-specific numbers in this repo.
+MIT — see [LICENSE](LICENSE). Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).

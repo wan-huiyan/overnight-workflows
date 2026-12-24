@@ -24,6 +24,8 @@ version: 1.0.0
 date: 2026-05-28
 ---
 
+> **Retired here 2026-12-24.** [agent-traffic-control](https://github.com/wan-huiyan/agent-traffic-control) carries the same audit; install it from there. This copy is kept to read.
+
 # Large-Redesign Parallel-Branch Collision Audit
 
 ## Problem

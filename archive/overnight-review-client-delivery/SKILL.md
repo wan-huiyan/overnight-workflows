@@ -18,6 +18,8 @@ version: 1.0.0
 date: 2026-04-08
 ---
 
+> **Retired 2026-12-24.** A review-panel skill such as [agent-review-panel](https://github.com/wan-huiyan/agent-review-panel) already does its main job. Kept to read; not installable.
+
 # Overnight Review Panel + Client Delivery
 
 ## Problem
