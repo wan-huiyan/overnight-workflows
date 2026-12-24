@@ -635,6 +635,34 @@ Neither grant is implied by the instruction to *implement* — Phase C step 4 an
 below hold that line; what this section adds is that the two grants are also independent of each
 other.
 
+### Ask what each step does when it refuses, and who would notice
+
+A red failure stops the run and names itself. A step that quietly refuses does not: the run carries on around it and
+everything stays green.
+
+In one run, the step that opened each pull request rebuilt its input data first. A bad input made that rebuild throw, the
+error was caught, and the step returned "refused": no pull request, no failing check, no alert. Every round had to go
+through that step, so 84 finished items sat behind it.
+
+- **At plan time, write down for each step** what it does when it refuses, what file or message that leaves, and who
+  reads it. A refusal that leaves nothing cannot be found by watching the steps that work.
+- **Make a refusal as loud as a failure.** A caught error must also write a record that the morning summary reads. An
+  empty output where a result was expected is an error.
+- **Do work that can throw before the last step,** not inside it. If one step is the only exit for every round, give it
+  its own alarm.
+
+To check it, plant a bad input, run it, and confirm that somebody would have seen the refusal.
+
+### Say in every brief that finding nothing is a complete result
+
+An agent sent to find something will find something. Unless it is told that it may come back empty, it offers the weakest
+candidate it can defend, and a review round goes on retiring it. Put this in the brief:
+
+> **A null result is a complete result.** If there is nothing here, or this is not worth doing, say so and show the
+> measurement that proves it.
+
+Ask for the measurement: "nothing found" without one is not a result.
+
 ## Phase C: morning hand-off discipline
 
 Before handing over, and before any merge:
