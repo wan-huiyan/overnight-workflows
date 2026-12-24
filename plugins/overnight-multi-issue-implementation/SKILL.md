@@ -2,7 +2,8 @@
 name: overnight-multi-issue-implementation
 description: |
   Run an overnight autonomous workflow that takes a cluster of related GitHub issues (typically a P1
-  review-panel finding set) and ships them to merged PRs by morning. Use when: (1) the user wants 6-15 related
+  review-panel finding set) into reviewed, ready-to-merge PRs by morning. Merges only what you allowed at the
+  start. Use when: (1) the user wants 6-15 related
   issues closed in one autonomous run, (2) the issues split naturally into two PRs (e.g., hardening + features,
   or refactor + new-functionality), (3) the user is going to sleep and won't be available to merge PR1 between
   phases, (4) each issue has clear acceptance criteria so each task can be implemented + tested + reviewed
@@ -16,8 +17,8 @@ description: |
   work (use plain `subagent-driven-development`), polishing an existing deliverable (use
   `overnight-review-client-delivery`), or generating insights from data (use `overnight-insight-discovery`).
 author: wan-huiyan + Claude Code
-version: 1.5.0
-date: 2026-05-29
+version: 1.6.0
+date: 2026-12-24
 ---
 
 # Overnight Multi-Issue Implementation
@@ -40,6 +41,15 @@ below that say **"the observed run"** or "the observed night" all mean the
 larger one: 2026-08-05, 17 items across 4 orchestrated workflows, 91
 subagents, ~11 hours, 20 PRs merged by morning. The 2026-05-08 chatbox
 session is the smaller run the skill was first extracted from.
+
+## Merging: one rule
+
+The run ends with **reviewed pull requests, ready to merge**. It **merges only what the
+user said it may merge at the start**. Ask before the run starts which PRs, if any, it
+may merge, and write the answer in the brief. No answer means no merging. If the
+request sounds like merging (`wake up to merged PRs`) but does not say which PRs,
+confirm before you start. A grant covers only PRs whose review is clean: with an open
+Critical finding, the PR stays open. Every merge step below assumes this rule.
 
 ## When to use
 
@@ -103,8 +113,9 @@ dismissal-bias rule earning its keep.
 The default shape above is **issues → stacked PRs**. A related but distinct shape is **plan → many independent PRs**, where:
 
 - The input is an implementation plan (typically from `superpowers:writing-plans`) with N independent tasks, not an issue cluster
-- Each task produces its own PR that is **squash-merged before the next task starts** (not stacked)
-- Auto-merge is authorized on green review — no PR sits open between tasks
+- Each task produces its own PR
+- If the user said at the start that the run may merge these PRs, each is **squash-merged after a green review, before the next task starts** (not stacked)
+- If not, the PRs stay open and ready to merge. A task that needs an earlier task's change is stacked on that task's branch
 
 When to use this variant instead:
 - You have a written plan with ≥10 well-scoped tasks (e.g., page-by-page redesign, route-by-route migration, file-by-file refactor)
@@ -112,11 +123,11 @@ When to use this variant instead:
 - Risk varies by task (some touch handlers, others are pure restyles) — you want per-PR review-tier calibration (see companion plugin `subagent-review-tier-calibration-for-overnight-pr-chains`)
 
 The Phase A/B/C structure below still applies, but:
-- "PR1 / PR2" become "PR-of-task-N" — every task gets its own PR + auto-merge cycle
+- "PR1 / PR2" become "PR-of-task-N" — every task gets its own PR + review cycle, ending in a merge only where the start-of-run grant covers it
 - The pre-flight tracker-ID audit is supplemented by a **parallel-branch file-collision audit** (see next section) — for plans that rewrite shared files, the file-level audit catches stranded-commit risk that the ID audit doesn't
 - The final code-review step becomes a per-PR review-tier choice (see "Per-PR review-tier calibration" below)
 
-**Shared-file, independently-shippable tasks (a common middle case).** "File-disjoint" (above) is the easy case. But tasks can share a file and still each be independently shippable — e.g. three polish PRs that each touch different regions of the same `report.html`. These are NOT candidates for parallel branches (they'd conflict) and they don't need *stacking* either. Run them **strictly sequentially with a resync between each**:
+**Shared-file, independently-shippable tasks (a common middle case).** "File-disjoint" (above) is the easy case. But tasks can share a file and still each be independently shippable — e.g. three polish PRs that each touch different regions of the same `report.html`. These are NOT candidates for parallel branches (they'd conflict) and they don't need *stacking* either. Run them **strictly sequentially with a resync between each** (if the run may not merge them, stack each on the one before instead):
 
 ```bash
 # after PR-of-task-N squash-merges:
@@ -141,7 +152,7 @@ digraph overnight {
     "Open PR2 (base=PR1-branch)" [shape=box];
     "Phase C: morning hand-off" [shape=box];
     "Final code-review subagent on PR1+PR2" [shape=box];
-    "User merges (or instructs to merge)" [shape=box];
+    "Merge: the user, or the run if allowed at the start" [shape=box];
     "Cleanup + handoff doc" [shape=doublecircle];
 
     "Brainstorm + design (1 PR? 2? 3?)" -> "Write impl plan (12-task TDD)";
@@ -153,8 +164,8 @@ digraph overnight {
     "Phase B: PR2 tasks (subagent-driven)" -> "Open PR2 (base=PR1-branch)";
     "Open PR2 (base=PR1-branch)" -> "Phase C: morning hand-off";
     "Phase C: morning hand-off" -> "Final code-review subagent on PR1+PR2";
-    "Final code-review subagent on PR1+PR2" -> "User merges (or instructs to merge)";
-    "User merges (or instructs to merge)" -> "Cleanup + handoff doc";
+    "Final code-review subagent on PR1+PR2" -> "Merge: the user, or the run if allowed at the start";
+    "Merge: the user, or the run if allowed at the start" -> "Cleanup + handoff doc";
 }
 ```
 
@@ -166,7 +177,7 @@ reviewer → mark complete**. Standard `subagent-driven-development` protocol.
 **Parallel implementers — keep git in the controller.** When you fan implementers
 out across file-disjoint PRs *concurrently* (the plan-driven variant), have each
 agent **edit + run tests only, in its own isolated worktree — no git commands**;
-the controller does all add/commit/push/PR/merge. Subagents are error-prone at git
+the controller does all add/commit/push/PR, and any merge the user allowed. Subagents are error-prone at git
 mechanics (wrong-worktree `cd`, stranded branch refs, "reports complete but PR
 unmerged" — see `subagent-bash-cd-wrong-worktree`,
 `subagent-driven-branch-ref-froze-stranded-commits`,
@@ -215,7 +226,7 @@ reviewer that could not see; this one is a reviewer that saw and could not be he
 
 ### Tier 1 — Full two-stage (strict `subagent-driven-development`)
 
-Spec-compliance reviewer → fix loop → code-quality reviewer → fix loop → merge.
+Spec-compliance reviewer → fix loop → code-quality reviewer → fix loop → ready to merge.
 
 > **Standing convention (the heavyweight tier):** for any non-trivial PR, prefer
 > the **`roundtable:agent-review-panel`** skill (all panel agents `model: opus`)
@@ -231,7 +242,7 @@ Use when:
 
 ### Tier 2 — Combined single-agent review
 
-ONE reviewer subagent with combined spec + code-quality prompt → fix loop → merge.
+ONE reviewer subagent with combined spec + code-quality prompt → fix loop → ready to merge.
 
 Use when:
 - Task is a new template + matching view + tests (e.g., a new sub-page route)
@@ -329,7 +340,7 @@ happened, in a document about uncited copied figures.
 
 Healthy distribution for a 12-15 PR overnight chain: ~20% Tier 1, ~60% Tier 2, ~20% Tier 3. If 90%+ are Tier 3, you under-reviewed (a hot-path PR likely got missed). If 90%+ are Tier 1, you over-reviewed (calibration failed; throughput suffers without quality gain).
 
-Cost: these deviations from strict 2-stage cost ~30% review-token budget and ~40% wall time. Costs accept-or-reject before starting; document the per-task tier choice in the implementation plan or merge-commit footer (`Review-tier: 2`). If the cluster is high-stakes (security, production data path), keep most tasks at Tier 1.
+Cost: these deviations from strict 2-stage cost ~30% review-token budget and ~40% wall time. Costs accept-or-reject before starting; document the per-task tier choice in the implementation plan, the PR body or the merge-commit footer (`Review-tier: 2`). If the cluster is high-stakes (security, production data path), keep most tasks at Tier 1.
 
 ## Pre-flight: tracker-id audit
 
@@ -573,7 +584,7 @@ GitHub's standard behavior depends:
   See sister skill `stacked-pr-base-branch-deletion-auto-closes-dependent`
   for the trap details + recovery + prevention patterns.
 
-For overnight unattended runs, **always use the UI merge button or
+When merging (the user in the morning, or a run that was allowed to), **always use the UI merge button or
 `gh pr merge --merge/--squash` (NOT `gh api -X DELETE` after merge)**.
 If `gh pr merge --delete-branch` fails locally with the worktree-checkout-
 trap, leave the branch undeleted overnight; user can clean up morning.
@@ -620,7 +631,7 @@ other.
 
 ## Phase C: morning hand-off discipline
 
-Before proposing merge to user:
+Before handing over, and before any merge:
 
 1. **Final PR-level review on the full PR diff** (not just per-task).
    Per-task reviews catch implementation bugs; PR-level review catches
@@ -631,7 +642,7 @@ Before proposing merge to user:
    client-facing / substantive change. This is the same `agent-review-panel`
    dependency the repo already names (see README §1 + Dependencies); the
    `roundtable:` form invokes it as a skill. Triage/fold its findings, fix,
-   re-run if needed, THEN squash-merge. **Trivial / docs-only PRs may skip the
+   re-run if needed. The PR is then ready to merge (step 4). **Trivial / docs-only PRs may skip the
    full panel** — fall back to a single reviewer (`voltagent-qa-sec:code-reviewer`
    or the `code-review:code-review` skill); use the same non-trivial threshold
    as the tier rubric above. Run PR1 + PR2 reviews in parallel (single message,
@@ -665,11 +676,11 @@ Before proposing merge to user:
    ```
    The user must do this once; agent cannot self-grant.
 
-4. **Ask before merging**. Merging is a hard-to-reverse, affects-shared-
-   state action. Even with explicit "merge if review passes" instruction
-   from the previous evening, confirm with `AskUserQuestion` once findings
-   are surfaced. The 30-second confirmation cost is cheap compared to a
-   "wait, that wasn't supposed to merge yet" recovery.
+4. **Merge only what was allowed at the start** (see "Merging: one rule").
+   Merging is a hard-to-reverse, affects-shared-state action. For any PR the
+   grant does not cover, leave it open and ready, and ask with
+   `AskUserQuestion` once findings are surfaced. The 30-second question is
+   cheap compared to a "wait, that wasn't supposed to merge yet" recovery.
 
 ## Recovery patterns
 
@@ -742,7 +753,7 @@ after each merge** in the chain. See `prep-pr-close-keyword-auto-closes-issue`.
 
 By morning the user should have:
 
-- [ ] PR1 open against `main`, all tests green, ready to merge
+- [ ] PR1 open against `main`, all tests green, ready to merge (merged only if allowed at the start)
 - [ ] PR2 open against PR1's branch (or main if PR1 already merged)
 - [ ] Both PRs have review-finding comments (Critical/Important/Minor)
 - [ ] Follow-up issues filed for Important findings (or queued in chat
@@ -767,9 +778,9 @@ By morning the user should have:
   context-corrupts mid-run, you need the plan on disk to resume.
 - **Don't** swallow review findings in commit messages. Squash-merge
   drops them. Use PR comments + follow-up issues.
-- **Don't** auto-merge after the final code review without asking.
-  Overnight authorization to "implement" is not authorization to "merge"
-  — explicit confirmation each time.
+- **Don't** merge anything the user did not say you may merge at the start.
+  Overnight authorization to "implement" is not authorization to "merge".
+  When in doubt, leave the PR open.
 - **Don't** auto-deploy after merge. The user is asleep; even if your
   project has auto-deploy-on-merge wired, the deploy preflight (e.g.,
   `deploy-from-stale-worktree-silent-rollback`) needs human review for
