@@ -1,21 +1,18 @@
 ---
 name: overnight-multi-issue-implementation
 description: |
-  Run an overnight autonomous workflow that takes a cluster of related GitHub issues (typically a P1
-  review-panel finding set) into reviewed, ready-to-merge PRs by morning. Merges only what you allowed at the
-  start. Use when: (1) the user wants 6-15 related
-  issues closed in one autonomous run, (2) the issues split naturally into two PRs (e.g., hardening + features,
-  or refactor + new-functionality), (3) the user is going to sleep and won't be available to merge PR1 between
-  phases, (4) each issue has clear acceptance criteria so each task can be implemented + tested + reviewed
-  independently, (5) the backlog is UNVALIDATED and needs Phase 0 first — stale-issue triage biased against
-  dismissal, owner cut-line ratification, rulings baked as issue comments, wave-ordered kickoff prompt.
-  Specializes `superpowers:subagent-driven-development` for the "issues -> stacked PRs by morning" problem
-  shape: PR2 is stacked on PR1's branch so it doesn't wait for a human PR1-merge mid-night. ALWAYS use this
+  Take a cluster of related GitHub issues into reviewed, ready-to-merge stacked PRs overnight. Merges only what
+  you allowed at the start. Use when: (1) 6-15 related issues should close in one autonomous run, often as two
+  PRs; (2) the user will be asleep and cannot merge PR1 between phases; (3) the backlog is UNVALIDATED and needs
+  Phase 0 first: stale-issue triage biased against dismissal, owner cut-line ratification, rulings baked as issue
+  comments, wave-ordered kickoff prompt; (4) a review subagent comes back BLOCKED or says it has no shell.
+  Specializes `superpowers:subagent-driven-development` for "issues -> stacked PRs by morning". ALWAYS use this
   skill when the user says "implement these issues overnight", "ship #N–#M autonomously", "wake up to merged
-  PRs", "two-PR overnight plan", "triage this backlog first", "some of these might be stale", "apply the
-  owner's rulings", or wants a stacked-PR autonomous run from an issue cluster. NOT for: synchronous single-PR
-  work (use plain `subagent-driven-development`), polishing an existing deliverable (use
-  `overnight-review-client-delivery`), or generating insights from data (use `overnight-insight-discovery`).
+  PRs", "two-PR overnight plan", "triage this backlog first", "some of these might be stale", "apply the owner's
+  rulings", or wants a stacked-PR autonomous run from an issue cluster. NOT for: synchronous single-PR work (use
+  plain `subagent-driven-development`), polishing an existing deliverable (use `overnight-review-client-delivery`),
+  or generating insights from data (use `overnight-insight-discovery`).
+  Also covers: overnight-review-panel-blocked-reviewer-reads-as-clean.
 author: wan-huiyan + Claude Code
 version: 1.6.0
 date: 2026-12-24
@@ -174,6 +171,16 @@ digraph overnight {
 Per task: **implementer subagent → spec-compliance reviewer → code-quality
 reviewer → mark complete**. Standard `subagent-driven-development` protocol.
 
+**A reviewer that could not read the code has not passed it.** Many read-only reviewer
+subagents have no `Bash`, so they cannot run `gh pr diff` or check out a branch. They return
+BLOCKED ("I have no shell/gh/git tool", "the PR sources are not in the working tree"), or
+quietly review `main`, and in an unattended run that reads as "no findings". So before any
+review of work that is not checked out where the reviewer will look: the controller adds a
+worktree per branch, writes each diff to a file (`git diff <base>...<branch>`, **three
+dots**, non-empty), and hands the reviewer those two paths. In the morning **BLOCKED is not
+clean**: send that reviewer again. Exact commands, guards and prompt text:
+[references/reviewer-inputs.md](references/reviewer-inputs.md).
+
 **Parallel implementers — keep git in the controller.** When you fan implementers
 out across file-disjoint PRs *concurrently* (the plan-driven variant), have each
 agent **edit + run tests only, in its own isolated worktree — no git commands**;
@@ -221,7 +228,7 @@ looked wrong.
   orchestrator's own view was truncated. Parse it and diff against what was acted on.
 
 Same family as a green suite that executed zero tests: the machinery reports success over an empty
-set. See sister skill `overnight-review-panel-blocked-reviewer-reads-as-clean` — that one is a
+set. See "A reviewer that could not read the code has not passed it" above — that one is a
 reviewer that could not see; this one is a reviewer that saw and could not be heard.
 
 ### Tier 1 — Full two-stage (strict `subagent-driven-development`)
@@ -823,10 +830,10 @@ By morning the user should have:
   polishing an existing deliverable.
 - `overnight-insight-discovery` — sister overnight pattern for surfacing
   ah-ha findings from data.
-- `overnight-review-panel-blocked-reviewer-reads-as-clean` — the other half
-  of the review-integrity pair: a reviewer that could not see the code reads
-  as a clean one (this skill's "never truncate a findings payload" covers the
-  reviewer that saw and could not be heard).
+- [references/reviewer-inputs.md](references/reviewer-inputs.md) — a reviewer
+  that could not see the code reads as a clean one (this skill's "never
+  truncate a findings payload" covers the reviewer that saw and could not be
+  heard).
 - `gh-pr-merge-worktree-checkout-trap` — handles the "merge succeeded
   but local cleanup failed" gotcha.
 - `stacked-pr-base-branch-deletion-auto-closes-dependent` — handles the

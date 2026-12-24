@@ -19,12 +19,6 @@
       "version": "1.0.0"
     },
     {
-      "name": "overnight-review-panel-blocked-reviewer-reads-as-clean",
-      "source": "./plugins/overnight-review-panel-blocked-reviewer-reads-as-clean",
-      "description": "Companion safety pattern: in an unattended overnight review panel, a reviewer that couldn't see the code reads as a CLEAN one — usually because the code-review subagent lacks a Bash tool, so when told to `gh pr diff`/checkout a PR it returns a BLOCKED report (or reviews main, which predates the PR). Pre-generate per-base diffs + materialize worktrees + hand explicit paths, and treat BLOCKED as not-clean. Overnight specialization of the general skill code-reviewer-subagent-no-bash-blocked-on-pr-diff.",
-      "version": "1.1.0"
-    },
-    {
       "name": "overnight-multi-issue-implementation",
       "source": "./plugins/overnight-multi-issue-implementation",
       "description": "Overnight autonomous workflow that takes a cluster of related GitHub issues (typically a P1 review-panel finding set) and ships them to reviewed stacked PRs, ready to merge, by morning; it merges only what the user said it may merge at the start. Builds on subagent-driven-development with overnight-specific discipline: stacked PRs (so PR2 doesn't wait on a human PR1-merge mid-night), pre-flight tracker-id audit (concurrent sessions on main steal IDs), final PR-level code review before any merge, review findings preserved as PR comments before squash. Sister to overnight-review-client-delivery and overnight-insight-discovery.",
@@ -54,5 +48,8 @@
       "description": "A validity toolkit for observational data analysis (no randomization): 31 skills covering leak-free point-in-time cohorts, composition/Simpson decomposition, event-anchor timing inversion, marker-vs-lever discipline, coverage-limited-join bias, provenance/re-derivation, and de-stale delivery to every rendered surface — the deep-dives behind overnight-insight-discovery's analytical validity gate.",
       "version": "1.4.0"
     }
-  ]
+  ],
+  "renames": {
+    "overnight-review-panel-blocked-reviewer-reads-as-clean": "overnight-multi-issue-implementation"
+  }
 }
