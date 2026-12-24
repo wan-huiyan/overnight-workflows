@@ -15,7 +15,7 @@ description: |
   Also covers: overnight-review-panel-blocked-reviewer-reads-as-clean,
   subagent-review-tier-calibration-for-overnight-pr-chains.
 author: wan-huiyan + Claude Code
-version: 1.6.0
+version: 1.7.0
 date: 2026-12-24
 ---
 

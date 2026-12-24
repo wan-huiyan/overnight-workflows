@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "wan-huiyan-overnight-workflows",
-  "description": "Autonomous overnight workflows for client-facing delivery and insight discovery — multi-agent review panels baked in.",
+  "description": "One skill for turning a cluster of GitHub issues into reviewed pull requests overnight, plus a link to observational-analysis-rigor.",
   "owner": {
     "name": "wan-huiyan"
   },
@@ -10,7 +10,7 @@
       "name": "overnight-multi-issue-implementation",
       "source": "./plugins/overnight-multi-issue-implementation",
       "description": "Overnight autonomous workflow that takes a cluster of related GitHub issues (typically a P1 review-panel finding set) and ships them to reviewed stacked PRs, ready to merge, by morning; it merges only what the user said it may merge at the start. Builds on subagent-driven-development with overnight-specific discipline: stacked PRs (so PR2 doesn't wait on a human PR1-merge mid-night), pre-flight tracker-id audit (concurrent sessions on main steal IDs), final PR-level code review before any merge, review findings preserved as PR comments before squash. Also covers a reviewer that comes back BLOCKED and the choice of review tier per PR.",
-      "version": "1.6.0"
+      "version": "1.7.0"
     },
     {
       "name": "observational-analysis-rigor",
