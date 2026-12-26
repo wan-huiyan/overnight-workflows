@@ -1,5 +1,16 @@
 # Overnight Workflows
 
+> **Moved and archived on 26 December 2026.** The overnight skill now lives in
+> [agent-traffic-control](https://github.com/wan-huiyan/agent-traffic-control), and gets its updates there:
+>
+> ```bash
+> /plugin marketplace add wan-huiyan/agent-traffic-control
+> /plugin install agent-traffic-control@wan-huiyan-agent-traffic-control
+> /plugin uninstall overnight-multi-issue-implementation@wan-huiyan-overnight-workflows
+> ```
+>
+> The other link below, observational-analysis-rigor, has [its own repository](https://github.com/wan-huiyan/observational-analysis-rigor).
+
 **This repository is one [Claude Code](https://claude.com/claude-code) skill and one link.**
 
 - [`overnight-multi-issue-implementation`](plugins/overnight-multi-issue-implementation/SKILL.md) takes a cluster of
